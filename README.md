@@ -88,85 +88,105 @@ flowchart LR
 
 ### Mathematical Formulation: Discrete-Time LQT-I
 
-For low-speed flight (< 3 m/s), each decoupled degree of freedom ($p_x, p_y, p_z, \psi$) around the internal A3 velocity loop is modeled as a discrete-time LTI system with constant additive input disturbance $d$:
+For low-speed flight (< 3 m/s), each decoupled degree of freedom ($`p_x, p_y, p_z, \psi`$) around the internal A3 velocity loop is modeled as a discrete-time LTI system with constant additive input disturbance $`d`$:
 
-$$
+```math
 x_{k+1} = A_d x_k + B_d (u_k + d), \qquad y_k = C_d x_k
-$$
+```
 
-In the thesis control design, the continuous-time design matrices per DoF are $A = \begin{bmatrix} 0 & 1 \\ 0 & -1.5 \end{bmatrix}$, $B = \begin{bmatrix} 0 \\ 1.5 \end{bmatrix}$, $C = \begin{bmatrix} 1 & 0 \end{bmatrix}$, discretized at sampling period $h = 0.02\ \text{s}$ (50 Hz).
+In the thesis control design, the continuous-time design matrices per DoF are:
+
+```math
+A = \begin{bmatrix} 0 & 1 \\ 0 & -1.5 \end{bmatrix}, \qquad
+B = \begin{bmatrix} 0 \\ 1.5 \end{bmatrix}, \qquad
+C = \begin{bmatrix} 1 & 0 \end{bmatrix}
+```
+
+discretized at sampling period $`h = 0.02\text{ s}`$ (50 Hz).
 
 #### 1. Integral Action & Delta-System Transformation
 
-To reject constant wind gusts without knowing the steady-state equilibrium $(x_{ss}, u_{ss})$, an error integrator $\mu_{k+1} = \mu_k + h(y_{ss} - y_k)$ is appended and transformed into incremental **delta variables**:
+To reject constant wind gusts without knowing the steady-state equilibrium $`(x_{ss}, u_{ss})`$, an error integrator $`\mu_{k+1} = \mu_k + h(y_{ss} - y_k)`$ is appended and transformed into incremental **delta variables**:
 
-$$
-\tilde{x}_k = x_k - x_{k-1}, \qquad \tilde{\mu}_k = \mu_k - \mu_{k-1} = h(y_{ss} - y_{k-1}), \qquad \tilde{u}_k = u_k - u_{k-1}
-$$
+```math
+\tilde{x}_k = x_k - x_{k-1}, \qquad
+\tilde{\mu}_k = \mu_k - \mu_{k-1} = h(y_{ss} - y_{k-1}), \qquad
+\tilde{u}_k = u_k - u_{k-1}
+```
 
-which eliminates the unknown constant terms $d$ and $y_{ss}$ cleanly:
+which eliminates the unknown constant terms $`d`$ and $`y_{ss}`$ cleanly:
 
-$$
+```math
 \begin{bmatrix} \tilde{x}_{k+1} \\ \tilde{\mu}_{k+1} \end{bmatrix}
 =
 \begin{bmatrix} A_d & 0 \\ -h C_d & 1 \end{bmatrix}
 \begin{bmatrix} \tilde{x}_k \\ \tilde{\mu}_k \end{bmatrix}
 +
 \begin{bmatrix} B_d \\ 0 \end{bmatrix} \tilde{u}_k
-$$
+```
 
 #### 2. Internal Reference Generator (Hypotrochoid Mission)
 
-The smooth ($C^2$) hypotrochoid trajectory is synthesized via Laplace transform and Zero-Order Hold (ZOH) discretization as an autonomous exosystem:
+The smooth ($`C^2`$) hypotrochoid trajectory is synthesized via Laplace transform and Zero-Order Hold (ZOH) discretization as an autonomous exosystem:
 
-$$
+```math
 m_{k+1} = A_m m_k, \qquad y_k^m = C_m m_k, \qquad m_0 = B_m
-$$
+```
 
 where:
 
-$$
-x(t) = (c_1 - c_2)\cos(c_3 t) + c_4 \cos\!\left(\frac{c_1 - c_2}{c_2} c_3 t\right) + y_{ss}, \qquad
-y(t) = (c_1 - c_2)\sin(c_3 t) - c_4 \sin\!\left(\frac{c_1 - c_2}{c_2} c_3 t\right) + y_{ss}
-$$
+```math
+x(t) = (c_1 - c_2)\cos(c_3 t) + c_4 \cos\left(\frac{c_1 - c_2}{c_2} c_3 t\right) + y_{ss}
+```
 
-with $c_1 = 5$, $c_2 = 3$, $c_3 = 0.1571$, $c_4 = 5$, and $y_{ss} = 2$.
+```math
+y(t) = (c_1 - c_2)\sin(c_3 t) - c_4 \sin\left(\frac{c_1 - c_2}{c_2} c_3 t\right) + y_{ss}
+```
+
+with $`c_1 = 5`$, $`c_2 = 3`$, $`c_3 = 0.1571`$, $`c_4 = 5`$, and $`y_{ss} = 2`$.
 
 #### 3. Augmented System, Discounted ARE & Control Law
 
-Stacking the delta state, integral increment, and reference state into $z_k = [\tilde{x}_k^T,\ \tilde{\mu}_k^T,\ m_k^T]^T$ yields:
+Stacking the delta state, integral increment, and reference state into $`z_k = [\tilde{x}_k^T,\ \tilde{\mu}_k^T,\ m_k^T]^T`$ yields:
 
-$$
-z_{k+1} = A_a z_k + B_a \tilde{u}_k, \qquad
-A_a = \begin{bmatrix} A_d & 0 & 0 \\ -h C_d & 1 & 0 \\ 0 & 0 & A_m \end{bmatrix}, \quad
-B_a = \begin{bmatrix} B_d \\ 0 \\ 0 \end{bmatrix}, \quad
+```math
+z_{k+1} = A_a z_k + B_a \tilde{u}_k
+```
+
+```math
+A_a = \begin{bmatrix} A_d & 0 & 0 \\ -h C_d & 1 & 0 \\ 0 & 0 & A_m \end{bmatrix}, \qquad
+B_a = \begin{bmatrix} B_d \\ 0 \\ 0 \end{bmatrix}, \qquad
 C_a = \begin{bmatrix} C_d & -\tfrac{1}{h} & -C_m \end{bmatrix}
-$$
+```
 
-With error weight $Q = C_a^T Q_e C_a$ and forgetting/discount factor $\gamma_h \in (0, 1)$ chosen so that $\sqrt{\gamma_h} A_m$ is Schur, the optimal feedback gain solves the discounted Algebraic Riccati Equation (ARE):
+With error weight $`Q = C_a^T Q_e C_a`$ and forgetting/discount factor $`\gamma_h \in (0, 1)`$ chosen so that $`\sqrt{\gamma_h} A_m`$ is Schur, the optimal feedback gain solves the discounted Algebraic Riccati Equation (ARE):
 
-$$
+```math
 P = Q + \gamma_h A_a^T P A_a - \gamma_h^2 A_a^T P B_a \left(R + \gamma_h B_a^T P B_a\right)^{-1} B_a^T P A_a
-$$
+```
 
-$$
-\bar{K}^* = \gamma_h \left(R + \gamma_h B_a^T P B_a\right)^{-1} B_a^T P A_a = \begin{bmatrix} \bar{K}_x^* & \bar{K}_i^* & \bar{K}_m^* \end{bmatrix}
-$$
+```math
+\bar{K}^* = \gamma_h \left(R + \gamma_h B_a^T P B_a\right)^{-1} B_a^T P A_a
+= \begin{bmatrix} \bar{K}_x^* & \bar{K}_i^* & \bar{K}_m^* \end{bmatrix}
+```
 
-$$
+```math
 \tilde{u}_k^* = -\bar{K}^* z_k, \qquad u_k = u_{k-1} + \tilde{u}_k^*
-$$
+```
 
 #### 4. Simulation-Based Optimization (`fmincon`)
 
-Rather than tuning $(Q_e, R, \gamma)$ heuristically, the controller is tuned inside a closed-loop nonlinear simulation using MATLAB's Interior-Point solver:
+Rather than tuning $`(Q_e, R, \gamma)`$ heuristically, the controller is tuned inside a closed-loop nonlinear simulation using MATLAB's Interior-Point solver:
 
-$$
-\min_{Q_e,\, R,\, \gamma} \; J(Q_e, R, \gamma) = \sum_{t=0}^{T_{\text{sim}}} \|e(t)\|_2^2 + \phi(u), \qquad
+```math
+\min_{Q_e,\ R,\ \gamma} \; J(Q_e, R, \gamma) = \sum_{t=0}^{T_{\text{sim}}} \|e(t)\|_2^2 + \phi(u)
+```
+
+```math
 \phi(u) = \begin{cases} \rho\,(\max|u| - \kappa)^2, & \max|u| > \kappa \\ 0, & \text{otherwise} \end{cases}
-$$
+```
 
-subject to $Q_e > 0$, $R > 0$, and $0 < \gamma < 1$.
+subject to $`Q_e > 0`$, $`R > 0`$, and $`0 < \gamma < 1`$.
 
 ---
 
@@ -221,8 +241,6 @@ Experiments were conducted at **Grêmio da COPPE/UFRJ** using a **DJI Matrice 60
 <p align="center">
   <em>Left: DJI M600 Pro executing the autonomous hypotrochoid trajectory under tethered pull disturbance at COPPE/UFRJ. Right: Pre-flight HIL validation in DJI Assistant 2.</em>
 </p>
-
-> **Field Flight Video:** Raw high-resolution DJI flight videos (`~520 MB`–`3.5 GB`) are excluded from git; upload a compressed highlight clip to GitHub Releases or YouTube and link it here.
 
 | Nominal Flight (Case 2) | Tethered Disturbance Flight (Case 3) |
 | :---: | :---: |

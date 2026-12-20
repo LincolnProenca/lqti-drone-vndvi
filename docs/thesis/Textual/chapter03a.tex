@@ -1,0 +1,212 @@
+\chapter{Monitoramento Agrícola com base em índices de vegetação}
+\label{chap3}
+Este capítulo discute o uso de imagens aéreas adquiridas por UAVs para avaliação do vigor vegetativo em vinhedos. São introduzidos os principais índices de vegetação utilizados na agricultura de precisão, com foco no NDVI tradicional e em alternativas baseadas em imagens RGB, como o vNDVI e o NDVI Arai. A metodologia para aquisição e processamento de imagens é apresentada, seguida da aplicação prática sobre dados coletados tanto na fazenda Fittipaldi quanto no experimento de campo. Por fim, análises comparativas são realizadas para avaliar a relevância e consistência dos índices considerados no diagnóstico espacial da cultura.
+
+%Este capítulo discute o uso de imagens aéreas adquiridas por UAVs para avaliação do vigor vegetativo em vinhedos. São introduzidos os principais índices de vegetação utilizados na agricultura de precisão, com foco no NDVI tradicional e em alternativas baseadas em imagens RGB, como o vNDVI e o NDVI Arai. A metodologia para aquisição e processamento de imagens é apresentada, seguida da aplicação prática sobre dados coletados na fazenda Fittipaldi. Por fim, análises comparativas são realizadas para avaliar a relevância e consistência dos índices considerados no diagnóstico espacial da cultura.
+
+\section{Índices de Vegetação e Monitoramento Agrícola}
+
+
+A agricultura moderna tem se beneficiado enormemente da integração de tecnologias avançadas, permitindo o monitoramento preciso das condições das culturas e a otimização do manejo agrícola. Uma das ferramentas mais eficazes nesse contexto são os índices de vegetação, que utilizam informações espectrais para avaliar a saúde e o vigor das plantas. Esses índices fornecem uma métrica simples e poderosa para identificar áreas de estresse, planejar intervenções e maximizar a produtividade.
+
+Entre os diversos índices disponíveis, o NDVI (\textit{Normalized Difference Vegetation Index}) destaca-se como um dos mais amplamente utilizados devido à sua eficácia na análise de vegetação em larga escala. Recentemente, surgiram alternativas como o vNDVI, que torna possível realizar monitoramento com custo reduzido e equipamentos mais acessíveis. Esta seção aborda a teoria dos índices de vegetação, suas aplicações práticas e as vantagens que o uso de drones oferece nesse campo.
+
+
+\subsection{Introdução aos Índices de Vegetação}
+
+Os índices de vegetação são métricas derivadas de dados espectrais que visam quantificar características fisiológicas e biofísicas da vegetação. Esses índices são calculados com base nas diferenças de refletância em determinadas faixas do espectro eletromagnético, especialmente no visível e no infravermelho próximo (NIR). Cada índice é projetado para realçar informações específicas, como teor de clorofila, cobertura vegetal ou estresse hídrico.
+
+A usabilidade dos índices de vegetação é ampla, abrangendo desde o monitoramento da saúde das culturas até o mapeamento de padrões de produtividade em grandes áreas agrícolas. Em aplicações práticas, esses índices ajudam na tomada de decisões informadas, como a necessidade de irrigação, o manejo de pragas ou a aplicação de fertilizantes, otimizando recursos e promovendo práticas mais sustentáveis.
+
+Exemplos notáveis incluem:
+
+\begin{itemize}
+  \item \textbf{NDVI (\textit{Normalized Difference Vegetation Index})}: amplamente utilizado para avaliar a densidade e o vigor da vegetação.
+  \item \textbf{NDRE (\textit{Normalized Difference Red Edge})}: sensível ao conteúdo de clorofila em estágios mais avançados de crescimento.
+  \item \textbf{GNDVI (\textit{Green Normalized Difference Vegetation Index})}: semelhante ao NDVI, mas utiliza o canal verde para detectar variações no vigor da planta.
+\end{itemize}
+
+Esses índices desempenham um papel essencial na agricultura de precisão, fornecendo informações valiosas que podem ser integradas a sistemas de manejo agrícola para melhorar a produtividade e reduzir impactos ambientais.
+
+\section{NDVI e suas Aplicações na Agricultura}
+
+O NDVI (\textit{Normalized Difference Vegetation Index}) é, sem dúvida, um dos índices de vegetação mais amplamente utilizados no monitoramento agrícola. Ele é calculado com base na diferença entre as refletâncias no infravermelho próximo (NIR) e no vermelho visível (RED), expressa pela fórmula:
+
+\begin{equation}
+    \text{NDVI} = \frac{\text{NIR} - \text{RED}}{\text{NIR} + \text{RED}}.
+\end{equation}
+
+Esse índice fornece uma medida confiável da densidade e vigor da vegetação, sendo amplamente utilizado para monitorar a saúde das culturas, identificar áreas de estresse e otimizar o manejo agrícola. Estudos como \cite{FERRO202336} mostram que o NDVI é altamente correlacionado com variáveis agronômicas, como o teor de clorofila e a biomassa vegetal.
+
+\subsection{Aplicação do NDVI no Monitoramento de Vinhedos}
+
+No contexto da viticultura, o NDVI tem sido aplicado com sucesso para monitorar o vigor das videiras e prever a produtividade. Por exemplo, \cite{FERRO202336} utilizaram imagens multiespectrais obtidas por UAVs em diferentes estágios fenológicos das videiras. Eles encontraram uma correlação significativa entre o NDVI e características agronômicas, como o peso da poda (\textit{Shoot Pruning Weight - SPW}), com coeficientes de correlação de até \(r = 0.84\) na fase de crescimento das bagas. Isso demonstra a capacidade do NDVI de mapear a variabilidade espacial do vigor, facilitando um manejo mais preciso e sustentável.
+
+Além disso, \cite{Emurlova2024} destacam a importância do uso de UAVs equipados com sensores multiespectrais para capturar imagens de alta resolução. Essas imagens permitem calcular o NDVI com alta precisão, identificando áreas específicas que necessitam de intervenções, como irrigação ou aplicação de nutrientes.
+
+\subsection{Por que não satélites?}
+
+Existem muitas alternativas no mercado que utilizam imagens de satélite de acesso livre, como as fornecidas pelo LANDSAT-8, que oferecem índices de vegetação como o NDVI com cobertura global e frequência de aquisição programada. Apesar dessas vantagens, o uso exclusivo de satélites apresenta algumas limitações significativas, especialmente em regiões como Petrolina - PE, onde está localizada a Fazenda Fittipaldi. Nessa região, fatores como baixa frequência de revisita e cobertura de nuvens frequentemente inviabilizam o uso de índices derivados de satélites. Isso torna a captura de imagens por UAVs uma opção mais interessante e personalizada. Estudos como o de \cite{gomes} compararam o NDVI obtido por UAVs com o obtido por satélites, revelando as seguintes vantagens dos UAVs:
+
+\begin{itemize}
+    \item Maior resolução espacial: Imagens capturadas por drones possuem uma granularidade muito superior às de satélites, permitindo identificar variações detalhadas dentro do vinhedo, como diferenças no vigor entre plantas individuais.
+    \item Maior resolução temporal: Ao contrário de satélites que possuem intervalos fixos para captura, os drones podem ser utilizados sob demanda, oferecendo dados em momentos críticos do ciclo fenológico das plantas.
+    \item Ausência de interferências climáticas: Na região de Petrolina, a presença de nuvens é um problema frequente para a aquisição de imagens via satélite, dificultando o monitoramento contínuo. UAVs, por sua vez, operam abaixo da camada de nuvens, garantindo imagens claras e utilizáveis.
+    \item Melhor precisão no manejo agrícola: A alta resolução espacial e temporal permite que as imagens de drones sejam usadas para direcionar ações específicas, como ajustes precisos de irrigação, aplicação localizada de fertilizantes e detecção de áreas de estresse hídrico.
+    \item Personalização da captura: Com os UAVs, é possível adaptar as missões de voo às necessidades específicas do produtor, como a escolha de horários e ângulos que maximizem a utilidade das imagens adquiridas.
+\end{itemize}
+
+Esses fatores tornam os UAVs uma ferramenta indispensável na agricultura de precisão, especialmente em vinhedos, onde pequenas variações no vigor podem impactar diretamente a qualidade e o rendimento da produção. Além disso, a flexibilidade proporcionada pelos drones alinha-se aos princípios da agricultura sustentável, promovendo um manejo mais eficiente e menos dependente de condições externas.
+
+
+\subsection{Limitações e Alternativas ao NDVI Tradicional}
+
+Apesar de sua ampla utilização, o NDVI apresenta limitações em alguns cenários, como em ambientes com cobertura de solo heterogênea ou onde a vegetação é esparsa. Alternativas, como o NDRE (\textit{Normalized Difference Red Edge}) e o GNDVI (\textit{Green Normalized Difference Vegetation Index}), têm sido propostas para abordar essas questões. Além disso, \cite{Matese} ressaltam o crescente interesse no uso de técnicas baseadas em imagens RGB capturadas por drones, que, por meio de índices geométricos derivados da fotogrametria, permitem monitorar a variabilidade espacial das vinhas de forma acessível e com baixo custo, sem a necessidade de câmeras multiespectrais ou conhecimento avançado em análise espectral.
+
+Essas abordagens utilizam parâmetros como a espessura da copa e outras características geométricas da vegetação para estimar parâmetros agronômicos e produtivos, apresentando resultados promissores em previsão de produtividade. Contudo, uma limitação importante destacada por \cite{Matese} é que essas técnicas são mais adequadas para parreirais organizados em linhas horizontais, como é o caso da fazenda em questão, o que pode restringir sua aplicação em sistemas de condução diferentes.
+
+Essas alternativas e suas aplicações práticas, considerando essas especificidades, serão exploradas na próxima seção.
+
+\section{vNDVI: Alternativa RGB ao NDVI Multiespectral}
+
+Embora o NDVI tradicional seja amplamente utilizado como indicador de vigor e saúde da vegetação, sua obtenção requer sensores multiespectrais ou hiperespectrais, que são tecnologicamente mais complexos e economicamente inviáveis para muitos agricultores. Em contrapartida, o vNDVI (\textit{visible Normalized Difference Vegetation Index}) emerge como uma alternativa eficaz, utilizando apenas imagens RGB, com resultados comparáveis ao NDVI tradicional.
+
+O estudo realizado por \cite{COSTA2020105334} introduziu o vNDVI como um índice calculado exclusivamente a partir de bandas visíveis (R, G e B) de câmeras RGB convencionais. A fórmula do vNDVI foi otimizada por meio de algoritmos genéticos, sendo expressa como:  
+\begin{equation}
+vNDVI = 0.5268 \cdot (R^{-0.1294} \cdot G^{0.3389} \cdot B^{-0.3118})
+\end{equation}
+onde \( R, G \) e \( B \) são os valores de intensidade das bandas vermelha, verde e azul, respectivamente. Este índice demonstrou um erro percentual médio de apenas 6.89\% em comparação ao NDVI tradicional, mostrando-se altamente confiável para monitoramento agrícola.
+
+Além disso, o trabalho de \cite{Souza}, realizado na região de Petrolina, Pernambuco, a mesma onde se localiza a Fazenda Fittipaldi, avaliou o desempenho do vNDVI em parreirais horizontais semelhantes aos do presente estudo. Este contexto geográfico e estrutural semelhante reforça a relevância dos resultados para a aplicação do índice no monitoramento do vinhedo da fazenda em questão.
+
+Neste estudo, o vNDVI foi comparado ao NDVI tradicional e a outro índice baseado em RGB, o NDVI\(_{Arai}\), cuja fórmula é dada por \cite{Arai2016}:
+\begin{equation}
+NIR_{\text{estimado}} = \frac{360.6 - G}{1.1941},
+\end{equation}
+\begin{equation}
+NDVI_{\text{Arai}} = \frac{NIR_{\text{estimado}} - R}{NIR_{\text{estimado}} + R}.
+\end{equation}
+Os resultados indicaram que o vNDVI apresentou uma maior consistência e proximidade com o NDVI tradicional, superando o desempenho do NDVI\(_{Arai}\) na avaliação da saúde da vegetação e vigor das videiras. Essa precisão torna o vNDVI uma ferramenta promissora para o uso em plataformas UAV equipadas com câmeras RGB, especialmente em contextos semelhantes ao do presente trabalho.
+
+Além de sua comprovada eficiência e proximidade com o NDVI tradicional, o vNDVI apresenta uma acessibilidade econômica significativa, pois utiliza apenas câmeras RGB, amplamente disponíveis e de custo reduzido. Essa característica facilita sua integração em sistemas de agricultura de precisão, tornando o monitoramento do vinhedo mais acessível e personalizado. Por essas razões, o vNDVI foi escolhido como o índice principal a ser implementado no protótipo deste projeto, proporcionando uma solução prática e viável para avaliar o vigor e a saúde das videiras na Fazenda Fittipaldi, mesmo em cenários de recursos limitados.
+
+\section{Metodologia Proposta}
+
+Esta seção apresenta a metodologia adotada para aplicar e avaliar índices de vegetação obtidos por imagens RGB. São descritas as etapas de aquisição das imagens por meio de drone, o pré-processamento necessário para segmentação das bandas espectrais e o cálculo dos índices vNDVI e NDVI\(_{Arai}\). Ambos foram utilizados na geração de mapas de vegetação, permitindo uma análise comparativa quanto à sua aplicabilidade prática em vinhedos, especialmente no contexto da Fazenda Fittipaldi.
+
+
+\subsection{Aquisição e Pré-Processamento de Imagens}
+As imagens utilizadas neste estudo foram capturadas durante uma visita técnica à Fazenda Fittipaldi, em Petrolina-PE, utilizando um drone remotamente pilotado como prova de conceito. Embora o drone utilizado para a coleta das imagens não fosse o mesmo empregado no projeto de controle, o objetivo principal foi testar a viabilidade do índice vNDVI em campo, ou seja, apenas servindo como ferramenta para a captura de imagens. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imagens/chap03/exemplodrone.png}
+    \caption{Exemplo de imagem aérea capturada por drone na Fazenda IP Fittipaldi, ilustrando a aplicação de tecnologia UAV para monitoramento agrícola.}
+    \label{fig:enter-label1}
+\end{figure}
+
+Durante os sobrevoos programados, as imagens foram obtidas por uma câmera RGB acoplada ao drone. Após a captura, as imagens passaram por um processo de pré-visualização para seleção das áreas de interesse. Posteriormente, foram submetidas a um pré-processamento para separação das bandas espectrais (R, G e B) e correção de possíveis distorções geométricas introduzidas durante o voo.
+
+\subsection{Cálculo do vNDVI}
+O índice vNDVI foi calculado utilizando a fórmula apresentada em \cite{COSTA2020105334}:
+\begin{equation}
+    vNDVI = 0.5268 \cdot R^{-0.1294} \cdot G^{0.3389} \cdot B^{-0.3118}
+\end{equation}
+
+Conforme apontado por \cite{COSTA2020105334}, a fórmula do vNDVI possui a limitação de não ser normalizada, o que pode resultar em valores superiores a 1 em áreas não correspondentes à vegetação. Para mitigar esse problema, adotou-se o tratamento sugerido no estudo, que consiste em ajustar valores acima de 1 para 1. Essa abordagem garante que os resultados sejam consistentes e reflitam com precisão as condições reais da vegetação analisada.
+
+
+\subsection[Cálculo do NDVI Arai]{Cálculo do NDVI\(_{Arai}\)}
+Como alternativa para comparação, foi considerado o índice NDVI\(_{Arai}\), proposto em \cite{Arai2016}. Este índice utiliza um valor estimado de NIR (infravermelho próximo) baseado na banda verde, conforme definido pelas seguintes equações:
+
+\begin{equation}
+    NIR_{\text{estimado}} = \frac{360.6 - G}{1.1941},
+\end{equation}
+\begin{equation}
+    NDVI_{\text{Arai}} = \frac{NIR_{\text{estimado}} - R}{NIR_{\text{estimado}} + R}.
+\end{equation}
+
+O NDVI\(_{Arai}\) foi incluído por também apresentar resultados coerentes em vinhedos, conforme demonstrado por \cite{Souza}. A escolha desse índice como comparativo reforça a análise da viabilidade do vNDVI, permitindo validar sua robustez em um contexto real.
+
+%\section{Fluxograma do Processo}
+%O fluxograma geral do processo, ilustrando as etapas de controle e cálculo do vNDVI, está apresentado na Figura~\ref{chap3:fluxograma}.
+
+%\begin{figure}[H]
+    %\centering
+    %\includegraphics[width=0.9\textwidth]{fluxograma.png}
+    %\caption{Fluxograma do processo de controle e cálculo do vNDVI.}
+    %\label{chap3:fluxograma}
+%\end{figure}
+
+\section{Aplicação e Resultados}
+Os resultados do cálculo do índice vNDVI foram obtidos a partir das imagens aéreas capturadas na Fazenda IP Fittipaldi. O índice foi avaliado e comparado com o NDVI\(_{Arai}\), destacando a eficiência das metodologias em cenários de sensoriamento RGB.
+
+\subsection{Mapas de Vegetação e Comparação de Índices}
+
+Foram selecionadas cinco imagens representativas capturadas sobre a área de vinhedos. Para cada imagem, foram gerados três mapas: a imagem original capturada pelo drone, o mapa do índice vNDVI e o mapa do índice NDVI\(_{Arai}\). As imagens do vNDVI foram coloridas conforme a metodologia apresentada em \cite{Souza}, enquanto as imagens do NDVI\(_{Arai}\) foram coloridas de acordo com as convenções tradicionais do NDVI. As Figuras~\ref{fig:imagem1} a \ref{fig:imagem5} apresentam os resultados correspondentes. Para uma visualização mais detalhada dessas imagens, consulte o Apêndice~\ref{apendiceA}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img1.png}
+    \caption{Resultados para a Imagem 1: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img2.png}
+    \caption{Resultados para a Imagem 2: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img3.png}
+    \caption{Resultados para a Imagem 3: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img4.png}
+    \caption{Resultados para a Imagem 4: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img5.png}
+    \caption{Resultados para a Imagem 5: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem5}
+\end{figure}
+
+Os resultados destacam a aplicabilidade do vNDVI e NDVI\(_{Arai}\) em sensoriamento RGB, sendo o vNDVI utilizado como índice principal devido à sua consistência e formulação adaptada.
+
+\subsection{Resultados do Experimento de Campo}
+
+Para validar a integração completa do sistema proposto, foi realizado um experimento de campo no gramado do Grêmio da COPPE/UFRJ. Diferentemente da etapa anterior, onde as imagens foram analisadas estaticamente, nesta fase o drone executou o rastreamento autônomo da trajetória hipotrocoide (conforme detalhado na Seção 2.7) enquanto realizava a captura das imagens.
+
+O objetivo foi demonstrar a capacidade da plataforma de realizar o monitoramento vegetativo simultaneamente à navegação controlada. As imagens obtidas durante o voo foram processadas para gerar o mapa de vNDVI da área sobrevoada, conforme ilustrado na Figura~\ref{fig:exp_gremio}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Imagens/chap05/campo_ndvi_set.png}
+    \caption{Mapa de vNDVI gerado a partir das imagens capturadas durante o voo experimental no campo do Grêmio. As áreas em verde indicam maior vigor do gramado, enquanto as áreas em amarelo/vermelho indicam solo exposto ou vegetação estressada.}
+    \label{fig:exp_gremio}
+\end{figure}
+
+A análise do mapa gerado permite identificar a variabilidade espacial do gramado, distinguindo claramente as zonas de vegetação saudável das áreas com falhas ou solo exposto. Este resultado comprova a viabilidade técnica da solução integrada, demonstrando que o controlador LQT-I permite um voo estável o suficiente para a aquisição de imagens de qualidade, viabilizando o cálculo de índices de vegetação em missões autônomas.
+
+\subsection{Observações sobre os Resultados}
+
+A análise comparativa entre o vNDVI e o NDVI\(_{Arai}\) revelou diferenças importantes no comportamento dos índices, especialmente em áreas com sombras no chão do vinhedo:
+
+\begin{itemize}
+    \item \textbf{Representação de áreas sombreadas:} Em regiões sombreadas do solo, presentes principalmente nas áreas com maior densidade de vegetação, o vNDVI se mostrou mais eficaz ao representar a ausência de vegetação, indicando valores baixos ou próximos de zero. Em contraste, o NDVI\(_{Arai}\) sugeriu uma vegetação densa nessas áreas, o que não condiz com a realidade observada.
+    
+    \item \textbf{Consistência em áreas uniformes:} Em áreas onde a vegetação é mais uniforme, ambos os índices apresentaram resultados semelhantes, confirmando sua capacidade de identificar padrões de vigor vegetal. Contudo, a capacidade do vNDVI de lidar melhor com regiões de transição entre solo exposto e vegetação confere a ele uma vantagem adicional.
+    
+    \item \textbf{Interpretação visual:} A coloração das imagens geradas facilita a interpretação visual dos padrões de vegetação. Enquanto o vNDVI fornece uma distinção clara entre áreas vegetadas e não vegetadas, o NDVI\(_{Arai}\) pode superestimar a presença de vegetação em condições específicas, como sombra ou variação na intensidade luminosa.
+\end{itemize}
+
+Essas observações reforçam a adequação do vNDVI para aplicações práticas em vinhedos. Sua precisão em capturar as condições reais da vegetação torna-o uma ferramenta valiosa para o monitoramento agrícola em regiões como a Fazenda IP Fittipaldi, além de ser uma ferramenta importante para traçar correlações entre a saúde das plantas, a produtividade e a identificação de possíveis áreas impactadas por pragas ou deficiências nutricionais.

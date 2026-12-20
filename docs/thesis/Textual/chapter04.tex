@@ -1,0 +1,236 @@
+\chapter{Resultados}
+\label{chap4}
+
+Este capítulo apresenta os resultados obtidos a partir da implementação da metodologia proposta, abrangendo as análises do controle do drone e da aplicação do índice vNDVI para monitoramento agrícola.
+
+\section{Controle do Drone}
+\label{chap4:controle_drone}
+Esta seção apresenta os resultados de simulações numéricas realizadas para validar o desempenho do controlador LQT-I aplicado ao modelo não linear do UAV.  
+O principal objetivo é avaliar a capacidade do controlador em rastrear trajetórias tridimensionais de forma precisa, garantir a estabilidade do sistema e verificar sua robustez frente a perturbações externas e incertezas paramétricas.
+
+O procedimento adotado consiste em projetar o controlador a partir do modelo linear discreto do UAV, conforme descrito nas seções anteriores, e aplicá-lo à planta não linear utilizando um esquema de \textit{Zero-Order Hold} (ZOH).  
+Essa abordagem reflete de forma mais realista o comportamento de um sistema contínuo controlado em tempo discreto, permitindo considerar efeitos práticos de amostragem e limitações dinâmicas inerentes à implementação embarcada. Os testes realizados foram organizados de modo a verificar a precisão do rastreamento da trajetória de referência e avaliar a robustez do controle diante de distúrbios externos e incertezas nos parâmetros da planta.
+
+\subsection{Rastreamento: Caso 1 - Cenário Nominal}
+
+O primeiro caso de simulação tem como propósito validar o comportamento nominal do controlador LQT-I no rastreamento da trajetória gerada na Seção~\ref{sec:geracao_trajetoria}.  
+O voo simulado ocorre em condições ideais, sem vento e sem perturbações externas, permitindo avaliar isoladamente o desempenho do controle frente à trajetória de referência.
+
+O controlador LQT-I é projetado a partir do modelo linear discreto de cada grau de liberdade (DoF) do UAV, definido por:
+\begin{equation}
+  A = 
+  \begin{bmatrix}
+  0 & 1 \\ 
+  0 & -1.5
+  \end{bmatrix}, \quad
+  B = 
+  \begin{bmatrix}
+  0 \\ 1.5
+  \end{bmatrix}, \quad
+  C = 
+  \begin{bmatrix}
+  1 & 0
+  \end{bmatrix}, \quad D = 0.
+\end{equation}
+Este modelo linear aproxima o comportamento dinâmico da planta em condições de baixa velocidade e é utilizado para o cálculo das matrizes de ganho do controle ótimo.
+Os sinais de controle discretos são então aplicados à planta não linear completa, com o uso de \textit{Zero-Order Hold} (ZOH), para simular a atuação sobre o sistema real.
+
+As Figuras~\ref{fig:case1_pos_ref}--\ref{fig:case1_erro} apresentam os resultados comparativos entre o comportamento do modelo linear e o não linear.
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_pos_ref_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_pos_ref.png}
+\end{subfigure}
+\caption{Posição e referência em cada eixo para os modelos linear (à esquerda) e não linear (à direita).  
+A linha azul representa a posição simulada (\(x, y, z, \psi\)) e a linha vermelha indica a trajetória de referência correspondente.}
+\label{fig:case1_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_vel_ctrl_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_vel_ctrl.png}
+\end{subfigure}
+\caption{Velocidade e sinal de controle em cada eixo para os modelos linear (à esquerda) e não linear (à direita).  
+A linha azul representa a velocidade do UAV e a linha vermelha o comando de controle correspondente.}
+\label{fig:case1_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_erro_pos_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_erro_pos.png}
+\end{subfigure}
+\caption{Erro de rastreamento de posição para cada grau de liberdade (\(x, y, z, \psi\)) nos modelos linear (à esquerda) e não linear (à direita).}
+\label{fig:case1_erro}
+\end{figure}
+
+Os resultados mostram que, em condições de operação de baixa velocidade, o comportamento da planta não linear aproxima-se consideravelmente do modelo linear utilizado no projeto do controle.  
+As trajetórias simuladas seguem de forma precisa as referências impostas, apresentando erros residuais mínimos e respostas suaves, com baixo esforço de controle.  
+Esses resultados confirmam a validade da aproximação linear adotada e a eficácia do controlador LQT-I para rastreamento nominal de trajetórias tridimensionais.
+
+
+\subsection{Rastreamento: Caso 2 - Vento Medido e Perturbações Dinâmicas}
+
+Neste segundo caso, são avaliadas as respostas do controlador LQT-I aplicadas à planta não linear do UAV sob a ação de vento e perturbações dinâmicas.  
+Diferentemente do cenário nominal, o modelo inclui forças exógenas provenientes de um campo de vento variável, obtido a partir de dados experimentais previamente medidos e combinados com componentes artificiais para ampliar sua variabilidade.  
+Além disso, pequenas perturbações nos torques de rotação são adicionadas para representar assimetrias nos atuadores e efeitos aerodinâmicos não modelados.
+
+Esses acréscimos permitem avaliar a robustez do controlador frente a distúrbios reais, verificando sua capacidade de manter o rastreamento estável mesmo em condições adversas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_pos_ref.png}
+\caption{Posição e trajetória de referência para cada eixo da planta não linear sob ação de vento e perturbações.  
+A linha azul representa a posição simulada (\(x, y, z, \psi\)) e a linha vermelha indica a referência correspondente.}
+\label{fig:case2_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_vel_ctrl.png}
+\caption{Velocidade e sinal de controle para cada grau de liberdade da planta não linear sob vento e perturbações.  
+A linha azul representa a velocidade do UAV e a linha vermelha o comando de controle.}
+\label{fig:case2_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_erro_pos.png}
+\caption{Erro de rastreamento de posição para cada eixo da planta não linear (\(x, y, z, \psi\)) sob condições de vento.}
+\label{fig:case2_erro}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_wind.png}
+\caption{Perfil temporal do vento combinado: componentes longitudinais \(v_{w,x}(t)\), \(v_{w,y}(t)\) e \(v_{w,z}(t)\) obtidas pela fusão dos sinais medidos e artificiais.}
+\label{fig:case2_wind}
+\end{figure}
+
+Os resultados mostram que o vento e os torques introduzem oscilações mínimas nas trajetórias horizontais e na atitude. Nesse sentido, o controlador LQT-I mantém o rastreamento estável e o erro de posição dentro de limites aceitáveis sem dificuldades.  
+Isso evidencia a robustez do controle frente a perturbações exógenas e valida sua aplicação em cenários reais de monitoramento aéreo em campo aberto.
+
+\subsection{Rastreamento: Caso 3 - Degrau de Vento}
+
+O terceiro cenário de simulação introduz uma perturbação mais agressiva nas condições de voo, com o objetivo de avaliar a robustez do controlador LQT-I diante de variações bruscas do vento.  
+Diferentemente dos casos anteriores, neste ensaio as componentes do vento sofrem um degrau em intensidade a partir de um determinado instante da simulação, representando uma rajada súbita atuando sobre o veículo.
+Essa variação abrupta nas três direções ($x$, $y$ e $z$) busca representar uma rajada de vento que impõe uma força exógena repentina sobre o UAV, testando a capacidade do controle em rejeitar perturbações inesperadas sem perda de estabilidade.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_wind.png}
+\caption{Perfis de vento ao longo do tempo no Caso 3. Observa-se o degrau aplicado nas componentes $x$, $y$ e $z$, simulando uma rajada súbita de vento.}
+\label{fig:case3_wind}
+\end{figure}
+
+A seguir, são apresentados os resultados obtidos para o modelo não linear do UAV com o controlador LQT-I, evidenciando os efeitos do degrau de vento sobre o rastreamento da trajetória, os sinais de controle e o erro de posição.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_pos_ref.png}
+\caption{Rastreamento de posição e referência sob a ação de degrau de vento. A linha azul representa a posição do UAV e a vermelha a trajetória desejada.}
+\label{fig:case3_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_vel_ctrl.png}
+\caption{Velocidade e sinais de controle em cada eixo durante a aplicação do degrau de vento. A linha azul indica a velocidade do UAV e a vermelha o comando de controle correspondente.}
+\label{fig:case3_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_erro_pos.png}
+\caption{Erro de rastreamento de posição para cada grau de liberdade (\(x, y, z, \psi\)) sob condição de degrau de vento.}
+\label{fig:case3_erro_pos}
+\end{figure}
+
+Mesmo com o aumento súbito das forças aerodinâmicas, o controlador LQT-I mantém o sistema estável e continua realizando o rastreamento de forma satisfatória.
+No entanto, observa-se um offset entre a velocidade e o controle, especialmente no eixo (\(x)\), onde o impacto do vento é mais expressivo.
+Essas oscilações, embora mais intensas, são progressivamente amortecidas ao longo do tempo, comprovando a capacidade do controlador de restaurar o equilíbrio e retomar um rastreamento preciso, mesmo durante a perturbação.
+
+
+
+\section{Aplicação do vNDVI}
+\label{chap4:vndvi}
+
+Os resultados do cálculo do índice vNDVI foram obtidos a partir das imagens aéreas capturadas na Fazenda IP Fittipaldi. O índice foi avaliado e comparado com o NDVI\(_{Arai}\), destacando a eficiência das metodologias em cenários de sensoriamento RGB.
+
+\subsection{Mapas de Vegetação e Comparação de Índices}
+
+Foram selecionadas cinco imagens representativas capturadas sobre a área de vinhedos. Para cada imagem, foram gerados três mapas: a imagem original capturada pelo drone, o mapa do índice vNDVI e o mapa do índice NDVI\(_{Arai}\). As imagens do vNDVI foram coloridas conforme a metodologia apresentada em \cite{Souza}, enquanto as imagens do NDVI\(_{Arai}\) foram coloridas de acordo com as convenções tradicionais do NDVI. As Figuras~\ref{fig:imagem1} a \ref{fig:imagem5} apresentam os resultados correspondentes. Para uma visualização mais detalhada dessas imagens, consulte o Apêndice~\ref{apendiceA}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img1.png}
+    \caption{Resultados para a Imagem 1: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img2.png}
+    \caption{Resultados para a Imagem 2: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img3.png}
+    \caption{Resultados para a Imagem 3: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img4.png}
+    \caption{Resultados para a Imagem 4: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagens/chap05/img5.png}
+    \caption{Resultados para a Imagem 5: Imagem original (esquerda), mapa vNDVI (centro), e mapa NDVI\(_{Arai}\) (direita).}
+    \label{fig:imagem5}
+\end{figure}
+
+Os resultados destacam a aplicabilidade do vNDVI e NDVI\(_{Arai}\) em sensoriamento RGB, sendo o vNDVI utilizado como índice principal devido à sua consistência e formulação adaptada.
+
+\subsection{Observações sobre os Resultados}
+
+A análise comparativa entre o vNDVI e o NDVI\(_{Arai}\) revelou diferenças importantes no comportamento dos índices, especialmente em áreas com sombras no chão do vinhedo:
+
+\begin{itemize}
+    \item \textbf{Representação de áreas sombreadas:} Em regiões sombreadas do solo, presentes principalmente nas áreas com maior densidade de vegetação, o vNDVI se mostrou mais eficaz ao representar a ausência de vegetação, indicando valores baixos ou próximos de zero. Em contraste, o NDVI\(_{Arai}\) sugeriu uma vegetação densa nessas áreas, o que não condiz com a realidade observada.
+    
+    \item \textbf{Consistência em áreas uniformes:} Em áreas onde a vegetação é mais uniforme, ambos os índices apresentaram resultados semelhantes, confirmando sua capacidade de identificar padrões de vigor vegetal. Contudo, a capacidade do vNDVI de lidar melhor com regiões de transição entre solo exposto e vegetação confere a ele uma vantagem adicional.
+    
+    \item \textbf{Interpretação visual:} A coloração das imagens geradas facilita a interpretação visual dos padrões de vegetação. Enquanto o vNDVI fornece uma distinção clara entre áreas vegetadas e não vegetadas, o NDVI\(_{Arai}\) pode superestimar a presença de vegetação em condições específicas, como sombra ou variação na intensidade luminosa.
+\end{itemize}
+
+Essas observações reforçam a adequação do vNDVI para aplicações práticas em vinhedos. Sua precisão em capturar as condições reais da vegetação torna-o uma ferramenta valiosa para o monitoramento agrícola em regiões como a Fazenda IP Fittipaldi, além de ser uma ferramenta importante para traçar correlações entre a saúde das plantas, a produtividade e a identificação de possíveis áreas impactadas por pragas ou deficiências nutricionais.

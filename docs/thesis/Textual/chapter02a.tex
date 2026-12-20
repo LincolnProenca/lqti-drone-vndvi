@@ -1,0 +1,1280 @@
+\chapter{Rastreamento de Trajetória}
+\label{chap2}
+Neste capítulo, é desenvolvida a abordagem de controle aplicada ao UAV para o rastreamento de trajetórias tridimensionais em voo autônomo. Inicialmente, apresenta-se o modelo dinâmico da aeronave e sua simplificação para o projeto do controlador. Em seguida, formula-se o problema de rastreamento, com ênfase no controle ótimo LQT-I e sua implementação discreta. A geração de trajetórias é discutida em diferentes contextos, incluindo o uso de mapas reais da fazenda. Complementarmente, é apresentado o procedimento de otimização empregado para sintonia dos ganhos de controle. O capítulo se encerra com resultados de simulação e validação experimental em campo, demonstrando o desempenho do controlador em condições reais de operação.
+
+\section{Modelo Dinâmico do UAV}\label{model}
+
+
+A modelagem da dinâmica de um UAV multirrotor, conforme apresentado em \cite{Brac2023} e \cite{10477977}, utiliza as equações de Newton-Euler para descrever os movimentos translacionais e rotacionais. O modelo considera as forças e momentos gerados pelas hélices e os efeitos aerodinâmicos. % e resistências do ambiente. 
+Para desenvolver a modelagem dinâmica, considere a seguinte notação:
+%foram feitas as seguintes considerações:
+%
+\begin{itemize}
+    \item Empuxo aerodinâmico gerado pelas hélices ($T_i$);
+    \item Força de arrasto das hélices ($F_{di}$);
+    \item Torque de arrasto aerodinâmico das hélices ($\tau_{di}$);
+    \item Força de arrasto aerodinâmico da estrutura do UAV ($F_d$).
+\end{itemize}
+
+\subsubsection{Sistemas de Referência e Configuração Geométrica}
+
+Sejam $\mathcal{E}_0 = \{\vec{e}_1, \vec{e}_2, \vec{e}_3\}$ o referencial inercial e $\mathcal{E}_b = \{\vec{b}_1, \vec{b}_2, \vec{b}_3\}$ o referencial fixo ao corpo do UAV. A origem de $\mathcal{E}_b$ coincide com o centro de massa do UAV, e $\vec{b}_3$ aponta na direção normal ao plano dos rotores. Os rotores estão localizados nos vértices de um polígono regular e giram com sentidos alternados, gerando empuxos ao longo do eixo $\vec{b}_3$.
+
+Seja $\mathcal{E}_i$ o referencial associado ao rotor $i$, com origem no centro de massa da hélice. O empuxo gerado é descrito por:
+\begin{equation}
+T_i := f_i e_3 = k_{T_i} \dot{\theta}_i^2 e_3, \quad f_i := k_{T_i} \dot{\theta}_i^2, \quad (\mathcal{E}_b),
+\end{equation}
+onde $k_{T_i}$ é a constante de empuxo aerodinâmico e $\dot{\theta}_i$ é a velocidade angular da hélice $i$.
+%
+O torque de arrasto é dado por:
+\begin{equation}
+\tau_{di} := s_i c_{\tau} f_i e_3 = s_i c_{\tau} k_{T_i} \dot{\theta}_i^2 e_3, \quad (\mathcal{E}_b),
+\end{equation}
+onde $s_i = -\mathrm{sgn}(\dot{\theta}_i)$ representa a direção do torque e $c_{\tau}$ é uma constante aerodinâmica.
+
+\subsubsection{Forças de Arrasto Aerodinâmico}
+
+A força de arrasto gerada por cada hélice, representada no referencial inercial, é modelada por:
+\begin{equation}
+F_{di} = -K_{F_{di}} |\dot{\theta}_i| v_{ri}, \quad (\mathcal{E}_0),
+\end{equation}
+onde $v_{ri} = v_i - v_w$ é a velocidade relativa ao ar, $v_i$ é a velocidade linear da hélice $i$ e $v_w$ é a velocidade do vento.
+
+A força de arrasto na estrutura do UAV é dada por:
+\begin{equation}
+F_d = -R K_{F_d} R^T v_r \|v_r\|, \quad (\mathcal{E}_0),
+\end{equation}
+onde $v_r = v - v_w$ é a velocidade relativa do centro de massa.
+
+As forças totais de arrasto e os torques associados são descritos por:
+\begin{align}
+F_{drag} &= \sum_{i=1}^{n_r} F_{di} + F_d, \\
+\tau_{drag} &= \sum_{i=1}^{n_r} \left( p_{bi} \times R^T F_{di} \right),
+\end{align}
+onde $p_{bi}$ é o vetor posicional da hélice $i$ em relação ao centro de massa.
+
+\subsubsection{Momento e Empuxo Totais}
+
+Definem-se os seguintes sinais que serão interpretados como os sinais de controle (do controlador interno) a serem projetados:
+%
+\begin{align}
+f &= \sum_{i=1}^{n_r} f_i\,, \\
+M &= \sum_{i=1}^{n_r} (p_{bi} \times T_i) + \sum_{i=1}^{n_r} \tau_{di}\,, \\
+&= \sum_{i=1}^{n_r} \left[ (p_{bi} \times e_3) + s_i c_{\tau} e_3 \right] f_i\,.
+\end{align}
+
+\subsubsection{Modelo Dinâmico Completo}
+
+Para a modelagem dinâmica do UAV, consideram-se as seguintes hipóteses:
+
+\begin{enumerate}
+\item[(H1)] A massa total do sistema é dada por $\mathcal{M} = m + n_r \bar{m}$, onde $m$ representa a massa da estrutura do UAV e $\bar{m}$ a massa de cada conjunto motor-hélice.
+
+\item[(H2)] O tensor de inércia do hub do rotor \(i\)-ésimo (hélice e motor), no referencial \(\varepsilon_i\), é constante e representado por uma matriz diagonal \(I_i = \text{diag}([I_{xi}, I_{yi}, I_{zi}])\), onde \(I_{xi} = I_{yi} = I_{xy}\) e \(I_{zi} = I_z \; \forall i\);
+
+\item[(H3)] O tensor de inércia da estrutura do UAV, representado no referencial do corpo $\mathcal{E}_b$, é constante e diagonal $I_b = \mathrm{diag}([I_{bx}, I_{by}, I_{bz}])$.
+\end{enumerate}
+
+Utilizando o método de Newton-Euler, as equações dinâmicas do UAV podem ser escritas como:
+\begin{align}
+\mathcal{M} \dot{v} &= -\mathcal{M} g e_3 + R f e_3 + F_{drag}, \\
+\mathcal{J} \dot{\Omega} &= - (\Omega \times \mathcal{J} \Omega) + M + \tau_{drag} + \tau_{dist}, \\
+\dot{R} &= R \hat{\Omega},
+\end{align}
+
+onde $\Omega = \begin{bmatrix} \Omega_x & \Omega_y & \Omega_z \end{bmatrix}^T \in \mathbb{R}^3$ é a velocidade angular do UAV no referencial do corpo $\mathcal{E}_b$ (tal que $\hat{\Omega} = R^T \dot{R}$) e $g$ é a aceleração da gravidade. O torque de distúrbio $\tau_{dist}$, resultante da dinâmica dos rotores, é dado por:
+\begin{equation}
+\tau_{dist} := \begin{bmatrix}
+    I_z \, \Omega_y \sum\limits_{i=1}^{n_r} \dot{\theta}_i \\
+    -I_z \, \Omega_x \sum\limits_{i=1}^{n_r} \dot{\theta}_i \\
+    I_z \sum\limits_{i=1}^{n_r} \ddot{\theta}_i
+\end{bmatrix},
+\end{equation}
+
+e o tensor de inércia total $\mathcal{J}$ (estrutura + rotores), assumido constante e diagonal, é definido por:
+\begin{equation}
+\mathcal{J} := \mathrm{diag} \left( 
+    \begin{bmatrix}
+        n_r I_{xy} + I_{bx} \\
+        n_r I_{xy} + I_{by} \\
+        n_r I_z + I_{bz}
+    \end{bmatrix}
+\right) = \mathrm{diag} \left(
+    \begin{bmatrix}
+        \mathcal{J}_x \\
+        \mathcal{J}_y \\
+        \mathcal{J}_z
+    \end{bmatrix}
+\right).
+\end{equation}
+
+\subsubsection{Cinemática com Quaternions}
+
+A orientação do UAV pode ser representada por um quaternion $q = [q_w, q_v^T]^T$. A evolução temporal é dada por:
+\begin{align}
+2 \dot{q}_w &= -q_v^T \Omega, \\
+2 \dot{q}_v &= q_w \Omega + q_v \times \Omega,
+\end{align}
+onde $q_v = [q_x, q_y, q_z]^T$. A matriz de rotação $R$ é obtida a partir de $q$.
+
+\medskip
+
+Para fins de projeto de controle interno, os termos $F_{drag}$, $\tau_{drag}$ e $\tau_{dist}$ são tratados como distúrbios. O empuxo $T_i$ e os torques $\tau_{di}$ são os elementos que fornecem esforço de controle via $f$ e $M$.
+
+
+\subsection{Dinâmica Simplificada para o Projeto de Controle}\label{model_simp}
+
+Para viabilizar o projeto do controlador de trajetória, adota-se um modelo simplificado da dinâmica do UAV, conforme discutido em \cite{resende2024sensor}. Essa abordagem baseia-se na suposição de que o UAV opera com controladores internos inacessíveis, os quais são responsáveis por quase desacoplar os quatro graus de liberdade do veículo, que correspondem à velocidade linear nos três eixos de translação ($p_x, p_y, p_z$) e à taxa de variação do ângulo de guinada ($\dot{\psi}$). O estado completo do sistema é estimado a bordo por um filtro de Kalman interno, que fornece a estimação das variáveis necessárias para o controle.
+
+Com isso, o modelo simplificado do UAV consiste em subsistemas fracamente acoplados de primeira ordem para cada grau de liberdade, incluindo uma perturbação externa $d$, conforme ilustrado na Figura \ref{fig:uav_model}.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imagens/chap02/model.png}
+    \caption{Modelo dinâmico completo do UAV (superior) e modelo de primeira ordem simplificado para cada grau de liberdade (inferior). O modelo simplificado inclui uma perturbação externa \(d\).}
+    \label{fig:uav_model}
+\end{figure}
+
+\subsubsection{Hipóteses e Justificativas}
+
+A seguir, apresentam-se as hipóteses consideradas para justificar o modelo simplificado adotado:
+
+\begin{enumerate}
+    \item[(H1)] O UAV opera em modo de controle interno de velocidade, com realimentação total provida por um filtro de Kalman embarcado;
+    \item[(H2)] Cada grau de liberdade é controlado por um subsistema SISO aproximadamente desacoplado dos demais;
+    \item[(H3)] A dinâmica de cada subsistema pode ser representada por um sistema de segunda ordem com realimentação PI; (\cite{Brac2023});
+    \item[(H4)] Para velocidades abaixo de 3 m/s, o comportamento de cada subsistema aproxima-se de um sistema de primeira ordem com boa precisão, conforme verificado experimentalmente em plataformas como o DJI M600.
+\end{enumerate}
+
+\subsubsection{Modelo de Segunda Ordem}
+
+A partir das hipóteses anteriores, o comportamento de cada subsistema (posição ou yaw) pode ser aproximado por uma planta de segunda ordem descrita por:
+%
+\begin{equation}
+\ddot{y} = -a_p \dot{y} + k_p (u + d)\,,
+\end{equation}
+%
+sendo
+%
+\begin{itemize}
+    \item \(y\): a variável de saída do sistema (posição \(p_x, p_y, p_z\) ou ângulo de guinada \(\psi\)),
+    \item \(u\): o comando de velocidade correspondente (\(u_x, u_y, u_z\) ou \(u_\psi\)),
+    \item \(d\): a perturbação externa, incluindo forças de arrasto e acoplamentos residuais entre os eixos,
+\end{itemize}
+%
+com \(k_p > 0\) como o ganho de alta frequência e \(a_p > 0\). 
+Na ausência de perturbações (\(d = 0\)), a relação em malha fechada entre o comando \(u\) e a saída \(y\) resulta na função de transferência:
+%
+\begin{equation}
+G(s) = \frac{k_p}{s(s + a_p)}\,.
+\end{equation}
+%
+O sistema de primeira ordem com pólo em $-a_p$ é uma aproximação  associada à ação integral do controlador PI interno (\cite{Brac2023}). 
+Para baixas velocidades, esse modelo de primeira ordem é uma boa aproximação
+%por um sistema  com resposta semelhante à de:
+%
+% \begin{equation}
+% G(s) \approx \frac{1}{s + 1},
+% \end{equation}
+%
+que simplifica consideravelmente o projeto do controlador externo para rastreamento de trajetória.
+
+\subsubsection{Perturbações e Considerações Finais}
+
+A perturbação externa \(d\) modela efeitos como o arrasto aerodinâmico, que pode ser representado por:
+
+\begin{equation}
+F_{drag} = -R K_{F_d} R^T \mathbf{v}_r \|\mathbf{v}_r\|,
+\end{equation}
+com:
+\begin{itemize}
+    \item \(\mathbf{v}_r = \mathbf{v} - \mathbf{v}_w\): velocidade relativa ao ar;
+    \item \(\mathbf{v}_w\): velocidade do vento;
+    \item \(K_{F_d} > 0\): matriz diagonal de coeficientes de arrasto.
+\end{itemize}
+
+O modelo simplificado será utilizado no projeto do controlador de rastreamento de trajetória. Por outro lado, o modelo completo do UAV é mantido para simulações e validação da performance do controle proposto, assegurando robustez frente a perturbações e não idealidades da dinâmica real.
+
+\section{Formulação do Problema de Controle}
+
+\subsection{Objetivo de Controle}
+
+Neste trabalho, o objetivo principal é projetar uma estratégia de controle que possibilite o rastreamento de trajetórias de referência para um veículo aéreo não tripulado (UAV), mesmo na presença de perturbações externas e incertezas paramétricas no modelo dinâmico. Considera-se que o UAV opera em um ambiente tridimensional e que comandos de velocidade linear e angular são fornecidos por uma camada de controle superior ou por um planejador de trajetória.
+
+\subsection{Descrição do Problema}
+
+Seja o vetor de posição do centro de massa do UAV denotado por $p(t) = [p_x(t), p_y(t), p_z(t)]^T \in \mathbb{R}^3$ e o vetor de velocidade correspondente $v(t) = \dot{p}(t)$. O objetivo do controle é garantir que a velocidade do UAV siga uma trajetória de referência $p_d(t) \in \mathbb{R}^3$, ou seja, deseja-se que $p(t) \rightarrow p_d(t)$ quando $t \rightarrow \infty$.
+
+Adicionalmente, o sistema deve garantir que o ângulo de guinada (yaw) $\psi(t)$ acompanhe um comando de referência $\psi_d(t)$, ou seja, que $\psi(t) \rightarrow \psi_d(t)$.
+
+Para isso, assume-se que a estrutura do UAV permite o controle direto sobre os momentos de rotação $M = [M_x, M_y, M_z]^T$ e a magnitude da força de propulsão $f$, a partir de entradas no sistema de propulsão distribuída. Além disso, considera-se que os ângulos de atitude (roll $\phi$, pitch $\theta$ e yaw $\psi$) e suas derivadas estão disponíveis via Filtro de Kalman embarcado. % e que a orientação do UAV é representada via ângulos de Euler.
+
+\subsection{Modelo Discreto Considerado}
+
+A dinâmica do sistema em tempo discreto é aproximada por um modelo linear invariante no tempo (LIT) com perturbação aditiva, da forma:
+
+\begin{equation}
+x_{k+1} = A x_k + B (u_k + d),
+\label{eq:modelo_AB}
+\end{equation}
+
+onde:
+\begin{itemize}
+    \item $x_k \in \mathbb{R}^{n_x}$ é o vetor de estados;
+    \item $u_k \in \mathbb{R}^{n_u}$ é o vetor de entrada de controle;
+    \item $d \in \mathbb{R}^{n_u}$ é uma perturbação de entrada constante;
+    \item $A$ e $B$ são matrizes incertas, porém com estrutura conhecida.
+\end{itemize}
+
+A saída de interesse do sistema é dada por:
+
+\begin{equation}
+y_k = C x_k,
+\label{eq:modelo_C}
+\end{equation}
+
+onde $y_k \in \mathbb{R}^{n_y}$ é o vetor de saídas e $C \in \mathbb{R}^{n_y \times n_x}$ é a matriz de saída.
+
+\subsection{Suposições Estruturais do Sistema}
+
+Para a formulação do problema de controle(\cite{resende2025uav}), assume-se que:
+\begin{itemize}
+    \item O par $(A, B)$ é controlável;
+    \item O par $(A, C)$ é observável;
+    \item O sistema $(A, B, C)$ não possui zeros de transmissão unitários.
+\end{itemize}
+
+\subsection{Objetivo de Rastreamento}
+
+Dado um vetor de referência $y_k^d \in \mathbb{R}^{n_y}$, suavemente variável no tempo, define-se o erro de rastreamento como:
+\begin{equation}
+e_k := y_k - y_k^d.
+\end{equation}
+
+O objetivo do controlador é projetar uma lei de controle $u_k$ capaz de garantir que:
+\begin{equation}
+\lim_{k \to \infty} e_k = 0,
+\end{equation}
+
+assegurando as seguintes propriedades:
+\begin{itemize}
+    \item Convergência assintótica do erro de rastreamento;
+    \item Robustez frente a perturbações constantes $d$;
+    \item Limitação de todos os sinais no sistema em malha fechada.
+\end{itemize}
+
+Tal formulação é compatível com os requisitos de monitoramento agrícola, nos quais o rastreamento preciso de velocidades desejadas garante a cobertura adequada da plantação por parte do UAV.
+
+\section{Controle Ótimo}\label{control}
+
+O controle ótimo é uma abordagem amplamente utilizada em sistemas dinâmicos para minimizar uma função de custo que reflita o desempenho e o esforço de controle. Em aplicações práticas, como no controle de UAVs, técnicas como o \textit{Linear Quadratic Regulator} (LQR) e o \textit{Linear Quadratic Tracking} (LQT) se destacam por sua robustez e eficiência em sistemas multivariáveis. O LQT-I é uma metodologia de projeto, baseada no Princípio do Modelo Interno, que inclui um gerador de referência e ação integral e cujo projeto recai em um projeto convencional baseado no LQR (vide \cite{9146286}).  Extensões dessas estratégias para cenários com modelos desconhecidos têm sido exploradas em trabalhos como \cite{735224} e \cite{7001601}, por meio de métodos baseados em aprendizado por reforço. Mais recentemente, \cite{resende2025uav} utilizou a abordagem LQT-I, no contexto de RL (\textit{Reinforcement Learning}), sendo capaz de lidar com distúrbios constantes e ampliar a classe de trajetórias rastreáveis.
+
+\subsection{Controlador LQR (\textit{Linear Quadratic Regulator})}
+
+O LQR, interpretado no contexto de \textit{Reinforcement Learning}, busca minimizar uma função de valor \( v \), definida em termos discretos para sistemas lineares invariantes no tempo (SLIT's). A função de valor, com um fator de desconto \( \gamma \in [0, 1) \), é escrita como:  
+\begin{equation}
+    v = \sum_{k=0}^{\infty} \gamma^k \left( -x_k^T Q x_k - u_k^T R u_k \right),
+\end{equation}
+onde \( x_k \) é o vetor de estados, \( u_k \) é o vetor de entradas de controle, \( Q \) e \( R \) são matrizes simétricas e definidas positivas que ponderam os estados e os esforços de controle, respectivamente. O fator de desconto \( \gamma \) determina a relevância relativa dos custos ao longo do tempo.  
+
+O sistema é descrito pelas seguintes equações:  
+\begin{equation}
+    x_{k+1} = A x_k + B u_k,
+\end{equation}
+\begin{equation}
+    y_k = C x_k,
+\end{equation}
+\begin{equation}
+    r(x_k, u_k) = - x_k^T Q x_k - u_k^T R u_k,
+\end{equation}
+\begin{equation}
+    v_k = \sum_{i=k}^{\infty} \gamma^{i-k} r(x_i, u_i),
+\end{equation}
+com a função de valor inicial:  
+\begin{equation}
+    v_0 = \sum_{i=0}^{\infty} \gamma^i r(x_i, u_i).
+\end{equation}
+
+\subsubsection{Sistema em Novas Coordenadas com Fator de Esquecimento}
+
+Ao incorporar o fator de esquecimento, as equações do sistema são transformadas para refletir os efeitos desse ajuste. 
+A transformação de coordenadas é dada por:  
+\begin{equation}
+    \bar{x}_k = (\sqrt{\gamma_h})^k x_k, \quad \bar{y}_k = (\sqrt{\gamma_h})^k y_k, \quad \bar{u}_k = (\sqrt{\gamma_h})^k u_k\,,
+\end{equation} 
+%
+resultando nas equações transformadas:  
+\begin{equation}
+    \bar{x}_{k+1} = \sqrt{\gamma_h} A \bar{x}_k + \sqrt{\gamma_h} B \bar{u}_k,
+\end{equation}
+\begin{equation}
+    \bar{y}_k = C \bar{x}_k,
+\end{equation}
+\begin{equation}
+    \bar{r}(\bar{x}_k, \bar{u}_k) = - \bar{x}_k^T Q \bar{x}_k - \bar{u}_k^T R \bar{u}_k.
+\end{equation}
+
+A função de valor associada ao sistema transformado é:  
+\begin{equation}
+    \bar{v}_k = \sum_{i=k}^{\infty} \bar{r}(\bar{x}_i, \bar{u}_i),
+\end{equation}
+com:  
+\begin{equation}
+    \bar{r}(\bar{x}_k, \bar{u}_k) = \gamma^k_h r(x_k, u_k), \quad \bar{v}_0 = v_0.
+\end{equation}
+
+
+\subsubsection{ARE e o Sistema em Novas Coordenadas}
+
+A Equação Algébrica de Riccati (ARE) correspondente para o sistema transformado é dada por:  
+\begin{equation}
+    P = Q + \bar{A}^T P \bar{A} - \bar{A}^T P \bar{B} (R + \bar{B}^T P \bar{B})^{-1} \bar{B}^T P \bar{A},
+\end{equation}
+onde \( \bar{A} = \sqrt{\gamma_h} A \) e \( \bar{B} = \sqrt{\gamma_h} B \)\,, 
+sendo o ganho ótimo do controlador% \( \bar{K}^\ast \) é:  
+\begin{equation}
+    \bar{K}^\ast = (R + \bar{B}^T P \bar{B})^{-1} \bar{B}^T P \bar{A}\,.
+\end{equation}
+com a correspondente lei de controle ótima:
+\begin{equation}
+    \bar{u}^\ast_k = - \bar{K}^\ast \bar{x}_k\,.
+\end{equation}
+%
+Além disso, a matriz \( (\bar{A} - \bar{B} \bar{K}^\ast) \) é uma matriz Schur, garantindo a estabilidade do sistema em malha fechada para valores apropriados do fator de desconto.
+
+\subsection{Controlador LQT (\textit{Linear Quadratic Tracking})}
+
+O controlador LQT (\textit{Linear Quadratic Tracking}) é projetado para minimizar o erro de rastreamento entre a saída do sistema e uma trajetória de referência, assegurando que o UAV siga trajetórias predefinidas com precisão. Essa abordagem é essencial para o projeto de trajetórias agrícolas, onde o rastreamento preciso é crucial para a captura de dados consistentes.
+
+\subsubsection{Sistema de Referência}
+
+O sistema de referência, que define a trajetória desejada, é dado por:
+\begin{equation}
+    m_{k+1} = A_m m_k, \quad y^m_k = C_m m_k,
+\end{equation}
+onde \( m_k \) é o vetor de estados do sistema de referência e \( y^m_k \) é a saída desejada em cada instante \( k \). O erro de rastreamento é definido como:
+\begin{equation}
+    e_k := y_k - y^m_k = C x_k - C_m m_k,
+\end{equation}
+com \( e_k \) representando a diferença entre a saída do sistema controlado e a trajetória desejada.
+
+\subsubsection{Sistema Aumentado}
+
+Para implementar o LQT, o sistema é aumentado de forma a incluirT os estados do modelo de referência. O sistema aumentado é descrito por:
+\begin{equation}
+    z_{k+1} =
+    \begin{bmatrix}
+        A & 0 \\
+        0 & A_m
+    \end{bmatrix}
+    z_k +
+    \begin{bmatrix}
+        B \\
+        0
+    \end{bmatrix}
+    u_k = A_a z_k + B_a u_k,
+\end{equation}
+com
+\begin{equation}
+    e_k :=
+    \begin{bmatrix}
+        C & -C_m
+    \end{bmatrix}
+    z_k = C_a z_k,
+\end{equation}
+onde \( z_k = [x_k^T, m_k^T]^T \) combina os estados do sistema e do modelo de referência, e \( A_a \), \( B_a \), e \( C_a \) representam as matrizes do sistema aumentado.
+
+\subsubsection{Mudança de Variáveis com Fator de Esquecimento}
+
+Para incorporar o fator de desconto \( \gamma \), que prioriza custos mais recentes, as variáveis do sistema são transformadas. A dinâmica do sistema transformado é:
+\begin{equation}
+    \bar{m}_{k+1} = \sqrt{\gamma_h} A_m \bar{m}_k = \bar{A}_m \bar{m}_k,
+\end{equation}
+e as variáveis transformadas são:
+\begin{equation}
+    \bar{z}_k := (\sqrt{\gamma_h})^k z_k, \quad \bar{e}_k := (\sqrt{\gamma_h})^k e_k, \quad \bar{u}_k := (\sqrt{\gamma_h})^k u_k,
+\end{equation}
+onde \( \bar{z}_k \), \( \bar{e}_k \) e \( \bar{u}_k \) representam as versões escaladas das variáveis originais.
+
+\subsubsection{LQT com Desconto para o Sistema Aumentado}
+
+No sistema transformado, a dinâmica aumentada é dada por:
+\begin{equation}
+    \bar{z}_{k+1} = \bar{A}_a \bar{z}_k + \bar{B}_a \bar{u}_k,
+\end{equation}
+e a função de custo é expressa como:
+\begin{equation}
+    \bar{r}(\bar{z}_k, \bar{u}_k) = -\bar{z}_k^T C_a^T Q_e C_a \bar{z}_k - \bar{u}_k^T R \bar{u}_k.
+\end{equation}
+A função de valor associada ao sistema aumentado é:
+\begin{equation}
+    \bar{v}_k = \sum_{i=k}^{\infty} \bar{r}(\bar{z}_i, \bar{u}_i).
+\end{equation}
+
+\subsubsection{ARE e Lei de Controle}
+
+A Equação Algébrica de Riccati (ARE) para o sistema aumentado com fator de desconto é dada por:
+\begin{equation}
+    P = Q + \bar{A}_a^T P \bar{A}_a - \bar{A}_a^T P \bar{B}_a (R + \bar{B}_a^T P \bar{B}_a)^{-1} \bar{B}_a^T P \bar{A}_a.
+\end{equation}
+O ganho ótimo do controlador é descrito por:
+\begin{equation}
+    \bar K^\ast = (R + \bar{B}_a^T P \bar{B}_a)^{-1} \bar{B}_a^T P \bar{A}_a,
+\end{equation}
+e a lei de controle ótima resultante é dada por:
+\begin{equation}
+    \bar{u}^\ast_k = -\bar{K}^\ast \bar{z}_k.
+\end{equation}
+A matriz \( (\bar A_a -\bar  B_a \bar K^\ast) \) é Schur, assegurando a estabilidade do sistema aumentado.
+
+\subsection{Controlador LQT-I (\textit{Linear Quadratic Tracking with Integral Action})}
+
+O controlador \textit{Linear Quadratic Tracking with Integral Action} (LQT-I) incorpora uma ação integral ao LQT para melhorar a rejeição de distúrbios e reduzir erros estacionários. A ação integral é modelada adicionando um integrador, acionado pelo erro de rastreamento, ao vetor de estados \cite{resende2025uav}. %No contexto de aprendizado por reforço (RL), o LQT-I pode ser descrito como:
+
+% Sistema com ação integral no espaço discreto
+\subsubsection{Ação Integral Convencional}
+
+Para melhorar a rejeição de perturbações e corrigir erros estacionários, é comum adicionar uma ação integral a sistemas de controle no espaço de estados. %Isso pode ser feito adicionando um integrador dos erros ao vetor de estados do sistema.
+
+No caso contínuo, considerando um sistema original dado por:
+\begin{align}
+    \dot{x}_t &= A_c x_t + B_c (u_t + d), \\
+    y_t &= C_c x_t.
+\end{align}
+
+A ação integral pode ser introduzida como:
+\begin{align}
+    \dot{\mu}_t &= y_{ss} - y_t, \\
+    X_t^T &:= \begin{bmatrix} x_t^T & \mu_t^T \end{bmatrix}.
+\end{align}
+
+Ao combinar os estados originais \(x_t\) e o estado do integrador \(\mu_t\), o sistema aumentado contínuo é expresso como:
+\begin{align}
+\dot{X}_t &= 
+\begin{bmatrix} A_c & B_c \\ -C_c & 0 \end{bmatrix}
+X_t +
+\begin{bmatrix} B_c \\ 0 \end{bmatrix} (u_t + d) +
+\begin{bmatrix} 0 \\ 1 \end{bmatrix} y_{ss}, \\
+y_t &= \begin{bmatrix} C_c & 0 \end{bmatrix} X_t.
+\end{align}
+
+Seguindo a mesma lógica para o caso discreto, temos:
+\begin{align}
+x_{k+1} &= A_d x_k + B_d (u_k + d_k), \\
+y_k &= C_d x_k,
+\end{align}
+e a ação integral é definida como:
+\begin{align}
+\mu_{k+1} &= \mu_k + h (y_{ss} - y_k), \\
+X_k^T &:= \begin{bmatrix} x_k^T & \mu_k^T \end{bmatrix}.
+\end{align}
+
+O sistema aumentado discreto é descrito por:
+\begin{align}
+X_{k+1} &=
+\begin{bmatrix} A_d & B_d \\ -h C_d & I \end{bmatrix} X_k +
+\begin{bmatrix} B_d \\ 0 \end{bmatrix} (u_k + d_k) +
+\begin{bmatrix} 0 \\ h \end{bmatrix} y_{ss}, \\
+y_k &= \begin{bmatrix} C_d & 0 \end{bmatrix} X_k.
+\end{align}
+
+Entretanto, nos dois casos, o sistema não está na estrutura padrão do LQR devido às constantes \(d\) e \(y_{ss}\). Para resolver isso, utilizamos a ideia de ``sistema delta" para eliminar essas constantes \cite{resende2025uav}.
+
+\subsubsection{Sistema Delta para o LQR}
+
+O sistema delta transforma as variáveis do sistema em incrementos relativos, removendo as constantes \(d\) e \(y_{ss}\). 
+
+No caso contínuo, definimos:
+\begin{align}
+    \tilde{x}_t := x_t - x_{ss}, \quad
+    \tilde{\mu}_t := \mu_t - \mu_{ss}, \quad
+    \tilde{u}_t := u_t - u_{ss}.
+\end{align}
+
+Substituindo no sistema contínuo original:
+\begin{align}
+    \dot{\tilde{X}}_t &= 
+    \begin{bmatrix}
+        A_c & 0 \\
+        -C_c & 0
+    \end{bmatrix}
+    \tilde{X}_t +
+    \begin{bmatrix}
+        B_c \\
+        0
+    \end{bmatrix}
+    \tilde{u}_t, \\
+    \tilde{y}_t &= 
+    \begin{bmatrix}
+        C_c & 0
+    \end{bmatrix}
+    \tilde{X}_t,
+\end{align}
+
+No caso discreto, a transformação delta é definida como:
+\begin{align}
+    \tilde{x}_k := x_k - x_{ss}, \quad
+    \tilde{\mu}_k := \mu_k - \mu_{ss}, \quad
+    \tilde{u}_k := u_k - u_{ss}.
+\end{align}
+
+O sistema delta discreto é:
+\begin{align}
+    \tilde{X}_{k+1} &=
+    \begin{bmatrix}
+        A_d & 0 \\
+        -h C_d & 1
+    \end{bmatrix}
+    \tilde{X}_k +
+    \begin{bmatrix}
+        B_d \\
+        0
+    \end{bmatrix}
+    \tilde{u}_k, \\
+    \tilde{y}_k &= 
+    \begin{bmatrix}
+        C_d & 0
+    \end{bmatrix}
+    \tilde{X}_k.
+\end{align}
+
+Contudo, essas abordagens revelam um problema: as variáveis $\tilde{X}_t$ e $\tilde{X}_k$ são desconhecidas, uma vez que não conhecemos \(x_{ss}\), \(\mu_{ss}\) e \(u_{ss}\). Para contornar esse problema, é possível utilizar a seguinte alternativa:
+\begin{align}
+    \tilde{x}_t &:= \dot{x}_t, \quad
+    \tilde{\mu}_t := \dot{\mu}_t, \quad
+    \tilde{u}_t := \dot{u}_t, \\
+    \tilde{x}_k &:= x_k - x_{k-1}, \quad
+    \tilde{\mu}_k := \mu_k - \mu_{k-1}, \quad
+    \tilde{u}_k := u_k - u_{k-1}.
+\end{align}
+
+Essas transformações asseguram que o sistema delta esteja no formato padrão do LQR. Contudo, no caso contínuo, o problema se torna mais complexo, pois a derivada $\dot{x}_t$ é desconhecida e a recompensa depende de $\dot{u}_t$, e não de $u_t$. Por essa razão, o projeto seguirá apenas com o caso discreto.
+
+\subsubsection{Caso Discreto com Sistema Delta}
+Com as transformações delta, o sistema discreto final no formato LQR é:
+\begin{align}
+    \tilde{X}_{k+1} &=
+    \begin{bmatrix}
+        A_d & 0 \\
+        -h C_d & 1
+    \end{bmatrix}
+    \tilde{X}_k +
+    \begin{bmatrix}
+        B_d \\
+        0
+    \end{bmatrix}
+    \tilde{u}_k, \\
+    \tilde{y}_k &= 
+    \begin{bmatrix}
+        C_d & 0
+    \end{bmatrix}
+    \tilde{X}_k.
+\end{align}
+
+Esse sistema está agora no formato padrão para projetar um controlador LQT com ação integral.
+
+\subsubsection{Gerador de Sinais de Referência (Versão Discreta)}
+Para o LQT-I, o gerador de sinais de referência pode ser representado como:
+\begin{align}
+    m_{k+1} &= A_m m_k, \\
+    y_{m_k} &= C_m m_k,
+\end{align}
+com a condição inicial:
+\begin{equation}
+    m_0 = B_m.
+\end{equation}
+
+
+\subsubsection{Sistema Ampliado e Dinâmica de Retorno LQT}
+Para incluir a ação integral, o sistema é aumentado, formando um novo vetor de estados:
+\begin{equation}
+    z_k := 
+    \begin{bmatrix}
+        \tilde{x}_k \\ \tilde{\mu}_k \\ m_k
+    \end{bmatrix}, \quad
+    z_{k+1} = A_a z_k + B_a \tilde{u}_k,
+\end{equation}
+onde:
+\begin{equation}
+    A_a = 
+    \begin{bmatrix}
+        A & 0 & 0 \\
+        -hC & 1 & 0 \\
+        0 & 0 & A_m
+    \end{bmatrix}, \quad
+    B_a = 
+    \begin{bmatrix}
+        B \\ 0 \\ 0
+    \end{bmatrix}.
+\end{equation}
+
+A saída aumentada é dada por:
+\begin{equation}
+    e_k := C_a z_k,
+\end{equation}
+onde \( C_a \) considera os erros acumulados:
+\begin{equation}
+    C_a = 
+    \begin{bmatrix}
+        C & -1/h & -C_m
+    \end{bmatrix}.
+\end{equation}
+Além disso, a recompensa é definida como anteriormente e, tem-se:
+\begin{align}
+    v_0 &= \sum_{i=0}^\infty r(z_i, \tilde{u}_i), \\
+    r(z_k, u_k) &= -z_k^T Q z_k - \tilde{u}_k^T R \tilde{u}_k, \\
+    Q &= C_a^T Q_e C_a.
+\end{align}
+
+\subsubsection{Mudança de Variáveis com Fator de Esquecimento}
+Realizando novamente as mudanças relativas ao fator de desconto \(\gamma_h\), temos:
+\begin{align}
+    &\bar{z}_k  := (\sqrt{\gamma_h})^k z_k, 
+    &\bar{e}_k  := (\sqrt{\gamma_h})^k e_k, 
+    &\tilde{u}_k  := (\sqrt{\gamma_h})^k \tilde{u}_k, 
+    &\bar{m}_k  := (\sqrt{\gamma_h})^k m_k.
+\end{align}
+O retorno acumulado é expresso como:
+\begin{equation}
+    \bar{v}_0 = \sum_{i=0}^\infty \bar{r}(\bar{z}_i, \bar{u}_i),
+\end{equation}
+onde a função de recompensa é dada por:
+\begin{equation}
+    \bar{r}(\bar{z}_k, \bar{u}_k) = -\bar{z}_k^T Q \bar{z}_k - \bar{u}_k^T R \bar{u}_k.
+\end{equation}
+As matrizes \( A_a \), \( B_a \) e \( C_a \) são escaladas por \(\sqrt{\gamma_h}\), resultando em:
+\begin{align}
+    &\bar{A}_a  := \sqrt{\gamma_h} A_a, 
+    &\bar{B}_a  := \sqrt{\gamma_h} B_a,
+    &&\bar{C}_a  := \sqrt{\gamma_h} C_a.
+\end{align}
+
+\subsubsection{Lei de Controle e Solução da ARE}
+Utilizando a mesma mudança de variáveis, a lei de controle ótima para o sistema aumentado é dada por:
+\begin{equation}
+    \tilde{u}^*_k = -\bar{K}^* \bar{z}_k,
+\end{equation}
+com o ganho \( \bar K^* \) obtido da solução da Equação de Riccati Algébrica (ARE) para o sistema aumentado:
+\begin{equation}
+    P = Q + \gamma_h A_a^T P A_a - \gamma_h^2 A_a^T P B_a \left(R + \gamma_h B_a^T P B_a\right)^{-1} B_a^T P A_a.
+\end{equation}
+
+O ganho \(\bar K^* \) é particionado como:
+\begin{equation}
+    \bar{K}^* = \gamma_h(R + \gamma_h B^T_a P B_a)^{-1} B^T_a P A_a = 
+    \begin{bmatrix}
+        \bar{K}_x^* & \bar{K}_i^* & \bar{K}_m^*
+    \end{bmatrix},
+\end{equation}
+e as seguintes condições iniciais são consideradas:
+\begin{equation}
+    u_0 = 0, m_0 = B_m, \quad \mu_0 = 0, \quad x_0=\begin{bmatrix} C_m m_0 (1 + \epsilon) \\ 0 \end{bmatrix}\,.
+\end{equation}
+
+Com essas adaptações, o controlador LQT-I é robusto e eficiente tanto para o seguimento de trajetórias quanto para rejeição de perturbações constantes.
+
+\section{Geração de Trajetória}
+\label{sec:geracao_trajetoria}
+
+\subsection{Trajetória Arbitrária}
+
+Embora o LQR tradicional seja projetado para estabilizar sistemas lineares, ele não possui, por construção, a capacidade de rastrear trajetórias arbitrárias. Para lidar com esse problema no contexto do controle LQT-I, adota-se a estratégia de incorporar uma \textit{geração de referência} explícita no projeto do controlador, ver \cite{resende2025uav}.
+
+\subsubsection{Gerador de Referência}
+
+Assume-se que a trajetória de referência desejada \( y_k^d \in \mathbb{R}^{n_y} \) é gerada por um sistema linear invariante no tempo (SLIT) e discreto na forma de espaço de estados:
+\begin{align}
+m_{k+1} &= A_m m_k, \label{eq:ref_dyn1} \\
+y_k^d &= C_m m_k, \label{eq:ref_dyn2}
+\end{align}
+
+sendo:
+\begin{itemize}
+    \item \( m_k \in \mathbb{R}^{n_m} \): vetor de estado do gerador de referência;
+    \item \( A_m \): matriz de dinâmica do gerador de referência;
+    \item \( C_m \): matriz de saída, tal que o par \( (A_m, C_m) \) é observável;
+    \item \( m_0 \): condição inicial escolhida de modo a induzir a trajetória desejada.
+\end{itemize}
+
+O sistema definido por \eqref{eq:ref_dyn1}–\eqref{eq:ref_dyn2} é não controlável, sendo utilizado apenas para gerar a referência. Para garantir propriedades desejáveis de estabilidade no projeto LQR aumentado (LQT-I), impõe-se que a matriz \( A_m \) seja tal que \( \sqrt{\gamma} A_m \) seja uma matriz Schur. Para garantir essa condição, podemos analisar a Decomposição em Valores Singulares (SVD) da matriz $ A_m $ e identificar o maior valor singular $\sigma_{\max}$. Em seguida, escolhe-se $\gamma$ de modo que sua versão escalada por $\sqrt{\gamma}$ tenha norma menor que 1.
+
+\subsubsection{Procedimento de Projeto da Trajetória}
+
+A trajetória de referência contínua \( y_d(t) \) pode ser especificada analiticamente e modelada como resposta ao impulso de um sistema LIT contínuo da forma:
+%
+\begin{align}
+\dot{m}(t) &= A_{mc} m(t), \\
+y_d(t) &= C_{mc} m(t), \quad m(0) = B_{mc},
+\end{align}
+%
+cuja saída é dada por
+\[
+y_d(t) = C_{mc} e^{A_{mc}t} B_{mc}.
+\]
+
+Esse sistema pode ser obtido a partir da transformada de Laplace da trajetória \( y_d(t) \), permitindo obter as matrizes \( A_{mc}, B_{mc}, C_{mc} \) que descrevem a dinâmica da referência.
+
+Uma vez que a trajetória desejada \( y_d(t) \) é modelada como a resposta ao impulso de um sistema LIT contínuo, a próxima etapa consiste em converter esse modelo para o domínio discreto, a fim de utilizá-lo em uma estratégia de controle digital com período de amostragem \( h \). Essa conversão é realizada utilizando o método de discretização \textit{Zero-Order Hold} (ZOH), que assume que o sinal de entrada (neste caso inexistente) é mantido constante entre os instantes de amostragem.
+
+A discretização de um sistema contínuo LIT sem entrada (i.e., sistema autônomo) gera o seguinte sistema discreto:
+\begin{align}
+m_{k+1} &= A_m m_k, \label{eq:zoh_am} \\
+y_k^d &= C_m m_k, \label{eq:zoh_cm}
+\end{align}
+onde as matrizes discretas são obtidas por:
+\begin{align}
+A_m &= e^{A_{mc} h}, \\
+C_m &= C_{mc}.
+\end{align}
+A matriz de entrada \( B_m \) associada ao sistema discreto 
+\[
+B_m = \left( \int_0^h e^{A_{mc}s} ds \right) B_{mc},
+\]
+é descartada nesse contexto porque o gerador de referência é um sistema sem entrada, ou seja, ele é totalmente definido por sua condição inicial \( m_0 = B_{mc} \), a qual determina toda a evolução de \( y_k^d \).
+
+\paragraph{Relação com a Resposta ao Impulso}
+
+A trajetória desejada \( y_d(t) \) é interpretada como a resposta ao impulso do sistema contínuo. Isto é, assume-se que o sistema começa com uma condição inicial especial \( m(0) = B_{mc} \), de modo que:
+\[
+y_d(t) = C_{mc} e^{A_{mc} t} B_{mc}.
+\]
+
+Assim, a trajetória no tempo contínuo é gerada sem a necessidade de aplicar uma entrada explícita ao sistema. Essa ideia permite que a trajetória desejada seja incorporada de forma natural ao problema de controle como a saída de um sistema LIT, o qual pode ser embutido na formulação LQT-I. 
+
+\paragraph{Observabilidade Garantida}
+
+De forma importante, \cite{resende2025uav} ressalta que a metodologia descrita assegura que o par \( (A_m, C_m) \) obtido após a discretização é sempre observável. Isso é fundamental para garantir que o sistema aumentado (planta + gerador de referência) possa ser estabilizado por um controlador LQR.
+
+\subsubsection{Exemplo de Trajetória}
+
+Considere como exemplo uma trajetória contínua arbitrária, representada pela seguinte expressão analítica:
+\begin{equation}
+\eta(t) = (c_1 - c_2) \cos(c_3 t) + c_4 \cos\left(\frac{(c_1 - c_2)}{c_2} c_3 t \right) + c_5,
+\end{equation}
+
+com os seguinte parâmetros numéricos 
+\begin{equation*}
+c_1 = 5, \quad c_2 = 3, \quad c_3 = 0.157, \quad c_4 = 10, \quad c_5 = 5.
+\end{equation*}
+\vspace{-1.4cm}
+\paragraph{Passo 1: Transformada de Laplace}
+
+O primeiro passo consiste em obter a transformada de Laplace da função \(\eta(t)\), o que nos fornece uma função racional da forma \( \mathcal{L}\{\eta(t)\} = \frac{N(s)}{D(s)} \), onde \( N(s) \) e \( D(s) \) são polinômios em \( s \). Para o caso específico, temos:
+\begin{equation}
+\mathcal{L}\{\eta(t)\} =
+(c_1 - c_2)\frac{s}{s^2 + c_3^2} +
+c_4 \frac{s}{s^2 + \left( \frac{(c_1 - c_2) c_3}{c_2} \right)^2} +
+\frac{c_5}{s}.
+\end{equation}
+
+Essa transformada corresponde a uma combinação de duas respostas a cossenos amortecidos (com diferentes frequências) e uma componente constante.
+
+\paragraph{Passo 2: Identificação do Sistema Contínuo}
+
+A partir da função de transferência obtida acima, é possível realizar a síntese de um sistema LIT contínuo equivalente, representado pela tripla \((A_{mc}, B_{mc}, C_{mc})\), tal que a resposta ao impulso desse sistema seja exatamente \(\eta(t)\), isto é:
+\[
+\eta(t) = C_{mc} e^{A_{mc} t} B_{mc}.
+\]
+
+Esse processo de identificação pode ser feito por métodos clássicos, como decomposição em frações parciais e modelagem de estados em forma canônica. O vetor de condição inicial é definido como \( m_0 = B_{mc} \), já que o sistema é autônomo e não recebe entradas.
+
+\paragraph{Passo 3: Discretização via ZOH}
+
+Com o sistema contínuo identificado, realiza-se a discretização via \textit{Zero-Order Hold} (ZOH) com um período de amostragem \( h \), resultando no sistema discreto:
+\begin{align}
+m_{k+1} &= A_m m_k = e^{A_{mc} h} m_k, \\
+y_k^d &= C_m m_k = C_{mc} m_k,
+\end{align}
+
+e a matriz \( B_m \) é descartada.
+
+
+\begin{remark}
+Este procedimento permite que o problema de rastreamento seja reformulado como um problema de estabilização em um sistema aumentado, no qual a referência dinâmica é incorporada diretamente no projeto LQT-I.
+\end{remark}
+
+
+\subsection{Trajetória Utilizando Mapa da Fazenda}
+
+Para ilustrar a aplicação prática do sistema de controle proposto, considera-se um cenário simulado baseado na planta real da Fazenda Fittipaldi, mostrada na Figura~\ref{fig:mapa_traj_duplo}. A missão do UAV consiste em visitar cinco pontos de interesse, todos localizados sobre dois lotes vizinhos de videiras: o lote da \textbf{esquerda}, com uma plantação mais \textbf{jovem e recente}, e o lote da \textbf{direita}, com uma plantação mais \textbf{madura e próxima da colheita}.
+
+\begin{itemize}
+    \item \textbf{Ponto 1 – Limite do Lote Maduro:} zona de transição onde se avalia diferenças microclimáticas e mudanças no vigor da cultura;
+    \item \textbf{Ponto 2 – Extremo Norte do Lote Maduro:} área com histórico de pragas, usada como ponto de verificação para algoritmos de detecção precoce.
+    \item \textbf{Ponto 3 – Centro do Lote Jovem:} análise de uniformidade de cobertura vegetativa e possíveis falhas na irrigação localizada;
+    \item \textbf{Ponto 4 – Centro do Lote Maduro:} inspeção do estado de maturação das uvas para planejamento de colheita;
+    \item \textbf{Ponto 5 – Canto Norte do Lote Jovem:} monitoramento de crescimento e verificação do espaçamento entre as fileiras recém-plantadas;
+\end{itemize}
+
+Para conectar esses pontos de forma suave e eficiente, foi utilizada uma trajetória do tipo \textit{hipotrocoide}, ou seja, uma curva gerada pelo movimento de um ponto fixo em um círculo menor que rola no interior de um círculo maior. Essa escolha é motivada pela continuidade suave da curva (\(C^2\)) e pela distribuição harmônica de curvatura, que evita mudanças bruscas na orientação do veículo.
+
+Ao parametrizar a hipotrocoide para passar suavemente pelos cinco pontos de interesse, obtém-se uma trajetória com acelerações suaves, adequada às restrições físicas do UAV e eficiente do ponto de vista energético. A natureza cíclica da curva também permite missões repetitivas, caso seja necessário revisitar os pontos periodicamente.
+
+Essa trajetória serve de base para a validação do controle LQT-I proposto neste trabalho, sendo utilizada nas simulações para avaliação de rastreamento, robustez e rejeição de perturbações.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[height=7cm]{Imagens/chap02/fazenda_mapa_real.png}
+        \caption{Mapa real da Fazenda Fittipaldi com os dois lotes vizinhos: à esquerda (plantação jovem) e à direita (plantação madura).}
+        \label{fig:mapa_real}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[height=7cm]{Imagens/chap02/mapa_fazenda.png}
+        \caption{Esquema da trajetória planejada com cinco pontos de interesse e curva do tipo hipotrocoide.}
+        \label{fig:traj_hipotrocoide}
+    \end{subfigure}
+    \caption{Comparação entre o mapa real da fazenda (à esquerda) e o esquema da missão de monitoramento (à direita).}
+    \label{fig:mapa_traj_duplo}
+\end{figure}
+
+\subsection{Modelagem da Trajetória}
+
+A trajetória de referência utilizada para testes de rastreamento é composta por quatro sinais contínuos e suaves, correspondentes às variáveis \(x(t)\), \(y(t)\), \(z(t)\) e \(\psi(t)\) (yaw). A trajetória no plano \(xy\) descreve uma \textbf{hipotrocoide}, curva comumente utilizada para representar trajetórias fechadas, suaves e não triviais, sendo ideal para cobrir uma área com sobreposição controlada em tarefas de sensoriamento.
+
+A seguir, descrevem-se os sinais utilizados:
+
+\begin{itemize}
+    \item \textbf{Trajetória em \(x(t)\):} 
+    \[
+    x(t) = (c_1 - c_2) \cos(c_3 t) + c_4 \cos\left(\frac{(c_1 - c_2) c_3}{c_2} t \right), \quad \text{com } y_{ss} = 2,
+    \]
+    onde \(c_1 = 5\), \(c_2 = 3\), \(c_3 =  0.1571\), \(c_4 = 5\). O valor de \(y_{ss}\) é somado como deslocamento constante.
+
+    \item \textbf{Trajetória em \(y(t)\):} 
+    \[
+    y(t) = (c_1 - c_2) \sin(c_3 t) - c_4 \sin\left(\frac{(c_1 - c_2) c_3}{c_2} t \right), \quad \text{com } y_{ss} = 2.
+    \]
+    Os mesmos parâmetros \(c_1\), \(c_4\) e \(c_3\) são utilizados. A combinação de dois cossenos/senos com frequências próximas produz a forma fechada característica da hipotrocoide.
+
+    \item \textbf{Trajetória em altitude \(z(t)\):} 
+    \[
+    z(t) = \cos(c_3 t) + y_{ss}, \quad \text{com } c_3 = \frac{3 \cdot 0.1571}{10}, \quad y_{ss} = 10.
+    \]
+    A altitude oscila suavemente ao redor de 10 metros, garantindo variação vertical para testes de rastreamento em diferentes altitudes.
+
+    \item \textbf{Trajetória em yaw \(\psi(t)\):}
+    \[
+    \psi(t) = \left(\frac{45\pi}{180}\right) \cos(c_3 t), \quad \text{com } c_3 = \frac{3 \cdot 0.1571}{20}, \quad y_{ss} = 0.
+    \]
+    A orientação do veículo oscila suavemente em torno de 0 graus, com amplitude de 45 graus (em radianos), permitindo observar o desempenho do controle de yaw durante manobras.
+\end{itemize}
+
+A partir da modelagem contínua da trajetória, é possível encontrar o sistema LIT de referência descrito por \((A_{m}, B_{m}, C_{m})\) para o modelo.
+
+
+\section{Sintonia Ótima do Controle LQT-I}
+\label{sec:lqt_opt}
+
+Uma vez definida a trajetória de referência e estabelecido o modelo linear de controle, é possível realizar um loop de simulação com o modelo não linear completo do drone, de modo a ajustar os ganhos do controlador LQT-I.  
+%A lógica central consiste em projetar o controle discreto a partir da planta linear, e aplicá-lo, por meio de uma equivalência de \textit{Zero-Order Hold} (ZOH), sobre a planta não linear, que representa o comportamento real do UAV.  
+%%Esse processo permite que o sistema seja ajustado de forma iterativa, buscando o melhor desempenho em rastreamento de trajetória e estabilidade.
+A eficácia do controlador LQT-I depende intrinsecamente da escolha das matrizes de ponderação $Q_e$ e $R$ e do fator de desconto $\gamma$. A seleção heurística desses parâmetros, comum em projetos básicos, falha em garantir o cumprimento rigoroso de restrições operacionais complexas do UAV. Portanto, neste trabalho, adotou-se uma abordagem de Otimização Baseada em Simulação (Simulation-Based Optimization), onde o problema de sintonia é tratado formalmente como um Problema de Programação Não Linear (NLP).
+
+\subsection{Formulação do Problema de Otimização}
+
+O processo de sintonia é estruturado como um problema de otimização restrita, cujo objetivo é encontrar os parâmetros \( Q_e \), \( R \) e \( \gamma \) que minimizam o erro de rastreamento entre a trajetória de referência e a resposta do sistema. A função custo é formulada como:
+
+\begin{center}
+\begin{minipage}{0.9\linewidth}
+\begin{equation}
+\begin{aligned}
+\min_{Q_e,\,R,\,\gamma} \quad &  
+J(Q_e, R, \gamma) =
+\sum_{t=0}^{T_{\text{simu}}} || e(t) ||_2^2
++ \phi(u) \\[6pt]
+\textrm{s.a.:} \quad &  
+\hspace{50pt} Q_e > 0, \\[3pt]
+& \hspace{50pt} R > 0, \\[3pt]
+& \hspace{40pt} 0 < \gamma < 1.
+\end{aligned}
+\label{eq:lqt_opt_problem}
+\end{equation}
+\end{minipage}
+\end{center}
+
+\noindent
+onde \( e(t) = y_d(t) - y(t) \in \mathbb{R}^4 \) é o vetor de erro de rastreamento entre a saída desejada \( y_d(t) \) e a saída medida \( y(t) \), correspondente aos quatro graus de liberdade do sistema \((x, y, z, \psi)\).
+
+A função de penalização adicional \(\phi(u)\) é definida como:
+
+\[
+\phi(u) = 
+\begin{cases}
+\rho \, (\max(|u|) - \kappa)^2, & \text{se } \max(|u|) > \kappa\,, \\
+0, & \text{caso contrário}\,.
+\end{cases}
+\]
+
+Essa penalização quadrática é aplicada apenas quando os comandos de controle \(u(t)\) excedem o limite admissível \(\kappa\), promovendo uma suavização dos esforços de controle e evitando saturações indesejadas.
+
+O esquema geral do processo de otimização é ilustrado na Figura~\ref{fig:opt_scheme}.  
+O bloco de otimização (\textit{Opt}) fornece iterativamente novos valores de \( (Q_e, R, \gamma) \) ao simulador (\textit{Sim}), que executa o modelo não linear do drone para a missão especificada.  
+Os erros de rastreamento obtidos são retornados ao otimizador, que avalia a função de custo e ajusta os parâmetros até a convergência para uma solução ótima.
+
+\begin{figure}[H]
+    %\centering
+    \hspace{-0.6cm}
+    \includegraphics[height=4.3cm]{Imagens/chap02/optimizationloop.png}
+    \caption{Estrutura da simulação e laço de otimização para ajuste dos parâmetros $Q_e$, $R$ e $\gamma$.}
+    \label{fig:opt_scheme}
+\end{figure}
+
+
+%\subsection{Método de Otimização}
+
+%A busca pelos parâmetros ótimos é realizada por meio do fmincon, um método de otimização que pode operar sem que o usuário forneça as derivadas analíticas, funcionando como uma caixa preta.
+%O otimizador não depende de informações analíticas da planta, mas apenas das respostas de simulação, ajustando iterativamente os parâmetros para reduzir o erro total.  
+%A cada iteração, o controlador discreto LQT-I é recalculado com base nos novos ganhos e aplicado à planta não linear, simulando o comportamento do drone real em voo.
+
+%Esse processo é repetido até a convergência da função custo, garantindo que o conjunto de parâmetros resultante produza o melhor equilíbrio entre precisão de rastreamento e esforço de controle para esse percurso pré estabelecido.  
+%Dessa forma, o ciclo de otimização atua de forma totalmente automatizada, permitindo que a calibração do controlador seja realizada diretamente em função do desempenho dinâmico observado na simulação.
+
+\subsection{O Algoritmo de Otimização: Método de Ponto Interior}
+
+Para resolver o problema de Programação Não Linear (NLP) formulado, utilizou-se a função \texttt{fmincon} do ambiente MATLAB, configurada para operar com o algoritmo de \textbf{Ponto Interior (Interior-Point Algorithm)}. A escolha deste algoritmo específico justifica-se pela sua reconhecida robustez em problemas de grande escala e, crucialmente, pela sua eficácia no tratamento de restrições de desigualdade rigorosas \cite{Byrd1999}.
+
+Em alto nível, a ideia central do método é substituir o problema original com restrições de desigualdade por uma sequência de problemas de minimização irrestrita. Isso é feito introduzindo uma \textbf{função de barreira logarítmica} na função objetivo. Essa barreira ``afasta'' a solução das fronteiras das restrições (por exemplo, impedindo que $R$ se torne negativo ou $\gamma$ exceda 1) penalizando severamente a função custo à medida que os parâmetros se aproximam dos limites inviáveis.
+
+Matematicamente, o algoritmo opera minimizando uma função Lagrangiana modificada, onde as restrições são incorporadas através de um parâmetro de barreira $\mu$, que decresce iterativamente em direção a zero, forçando a convergência para a solução ótima do problema original restrito \cite{Waltz2006}.
+
+\subsection{Implementação e Interação com o Simulador}
+
+Na arquitetura proposta para este trabalho, o simulador do drone não é apenas uma ferramenta de validação, mas atua diretamente como a \textbf{função objetivo} $J(\theta)$ (ou \textit{black-box function}) dentro do laço de otimização. O processo iterativo foi organizado da seguinte forma:
+
+\begin{enumerate}
+    \item \textbf{Proposição de Parâmetros:} A cada iteração $k$, o otimizador propõe um vetor candidato de variáveis de decisão $\theta_k = [Q_{e,k}, R_k, \gamma_k]$ dentro da região de confiança definida pelas barreiras.
+    
+    \item \textbf{Síntese do Controle:} Estes parâmetros são passados para o algoritmo de controle, que resolve a Equação Algébrica de Riccati (ARE) e atualiza os ganhos do controlador LQT-I baseados no modelo linearizado.
+    
+    \item \textbf{Simulação Dinâmica:} O modelo não-linear completo do UAV é então simulado por um horizonte de tempo $T_{sim}$, submetido à trajetória de referência e às perturbações.
+    
+    \item \textbf{Avaliação de Custo:} Ao final da simulação, o sistema retorna ao \texttt{fmincon} um valor escalar representando o custo acumulado $J(\theta_k)$, composto pelo erro quadrático de rastreamento e pelas penalidades de esforço de controle. Se a simulação divergir ou violar restrições físicas críticas durante a execução (ex: drone cair), o simulador retorna um valor de custo penalizado (Big-M) para orientar o otimizador a sair dessa região.
+\end{enumerate}
+
+Como a relação complexa entre os parâmetros de ponderação ($Q, R$) e o erro de trajetória através da dinâmica não-linear do drone não possui uma derivada analítica fechada, o algoritmo estima os \textbf{gradientes} $\nabla J(\theta)$ e as \textbf{Hessianas} $\nabla^2 J(\theta)$ numericamente através do método de diferenças finitas. Essas aproximações são fundamentais para determinar a direção de descida (passo de Newton) a cada iteração \cite{Byrd2000}.
+
+Esta abordagem de otimização baseada em simulação garante que o controlador sintonizado seja ``globalmente'' ótimo para a aplicação, pois a função custo avaliada contempla as não-linearidades, acoplamentos e saturações inerentes ao modelo completo do veículo, superando as limitações de um projeto puramente linear.
+
+
+
+\subsection{Resultados da Sintonia}
+
+Após a convergência do processo de otimização, foram obtidos os seguintes parâmetros ótimos:
+\begin{align}
+    Q_e^\star &= 0.0001, \\
+    R^\star &= 0.4892, \\
+    \gamma^\star &= 0.9900.
+\end{align}
+
+%Os resultados indicam um ajuste eficiente, com \(\gamma\) próximo de 1, refletindo uma resposta de referência suavizada, e uma boa relação entre o peso do erro de rastreamento (\(Q_e\)) e o esforço de controle (\(R\)). Essa sintonia garante rastreamento estável e suave ao longo da trajetória hipotrocoide projetada, respeitando os limites físicos do drone e assegurando convergência assintótica do erro. Vale ressaltar que o valor de \(\kappa = 5\) foi escolhido na função custo com o objetivo de manter a premissa de que o drone opera em baixas velocidades, conforme discutido em \ref{model_simp}.
+A otimização utilizou como condição inicial \( \mathbf{\theta}_0 = \left[ \nicefrac{1}{10000}, 1, 0.5^{h} \right] \), com passo de simulação de \(h= \nicefrac{1}{50} \) s (mesma frequência que será utilizada no controlador embarcado no UAV). 
+
+O processo convergiu em 15 iterações principais após 85 avaliações da função objetivo (F-count), utilizando um pool paralelo de 12 workers no MATLAB, com tempo de simulação (\(T_{simu}\)) escolhido de 120s. A otimização demandou aproximadamente 10 minutos de tempo total de computação e convergiu para um mínimo local com norma de otimalidade de \(6.741 \times 10^{-3}\).A função custo foi reduzida de \(1.630 \times 10^3\) (iteração 0) para \(9.292 \times 10^2\) (solução final), demonstrando eficiência mesmo com simulações não-lineares custosas.
+
+A otimização via \textit{fmincon} convergiu para parâmetros ótimos \(\theta^\star = [Q_e^\star, R^\star, \gamma^\star]^T\), revelando um compromisso entre rastreamento suave e restrições físicas do UAV. O \(\gamma^\star\) elevado impõe horizonte longo de planejamento, promovendo estabilidade assintótica via Equação de Riccati. A disparidade \(R^\star \gg Q_e^\star\) limita ganhos de realimentação para evitar saturação (\(|u| \le \kappa = 5\)), ativando a penalidade de barreira \(\phi(u)\) e priorizando suavidade da atuação em detrimento de erros imediatos. Assim, o controlador LQT-I opera como regulador conservador, ideal para missões de monitoramento com baixas velocidades.
+
+
+
+
+\section{Simulações Numéricas}
+
+Esta seção apresenta os resultados de simulações numéricas realizadas para validar o desempenho do controlador LQT-I aplicado ao modelo não linear do UAV.  
+O principal objetivo é avaliar a capacidade do controlador em rastrear trajetórias tridimensionais de forma precisa, garantir a estabilidade do sistema e verificar sua robustez frente a perturbações externas e incertezas paramétricas.
+
+O procedimento adotado consiste em projetar o controlador a partir do modelo linear discreto do UAV, conforme descrito nas seções anteriores, e aplicá-lo à planta não linear utilizando um esquema de \textit{Zero-Order Hold} (ZOH).  
+Essa abordagem reflete de forma mais realista o comportamento de um sistema contínuo controlado em tempo discreto, permitindo considerar efeitos práticos de amostragem e limitações dinâmicas inerentes à implementação embarcada. Os testes realizados foram organizados de modo a verificar a precisão do rastreamento da trajetória de referência e avaliar a robustez do controle diante de distúrbios externos e incertezas nos parâmetros da planta.
+
+\subsection{Rastreamento: Caso 1 - Cenário Nominal}
+
+O primeiro caso de simulação tem como propósito validar o comportamento nominal do controlador LQT-I no rastreamento da trajetória gerada na Seção~\ref{sec:geracao_trajetoria}.  
+O voo simulado ocorre em condições ideais, sem vento e sem perturbações externas, permitindo avaliar isoladamente o desempenho do controle frente à trajetória de referência.
+
+O controlador LQT-I é projetado a partir do modelo linear discreto de cada grau de liberdade (DoF) do UAV, definido por:
+\begin{equation}
+  A = 
+  \begin{bmatrix}
+  0 & 1 \\ 
+  0 & -1.5
+  \end{bmatrix}, \quad
+  B = 
+  \begin{bmatrix}
+  0 \\ 1.5
+  \end{bmatrix}, \quad
+  C = 
+  \begin{bmatrix}
+  1 & 0
+  \end{bmatrix}, \quad D = 0.
+\end{equation}
+Este modelo linear aproxima o comportamento dinâmico da planta em condições de baixa velocidade e é utilizado para o cálculo das matrizes de ganho do controle ótimo.
+Os sinais de controle discretos são então aplicados à planta não linear completa, com o uso de \textit{Zero-Order Hold} (ZOH), para simular a atuação sobre o sistema real.
+
+As Figuras~\ref{fig:case1_pos_ref}--\ref{fig:case1_erro} apresentam os resultados comparativos entre o comportamento do modelo linear e o não linear.
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_pos_ref_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_pos_ref.png}
+\end{subfigure}
+\caption{Posição e referência em cada eixo para os modelos linear (à esquerda) e não linear (à direita).  
+A linha azul representa a posição simulada (\(x, y, z, \psi\)) e a linha vermelha indica a trajetória de referência correspondente.}
+\label{fig:case1_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_vel_ctrl_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_vel_ctrl.png}
+\end{subfigure}
+\caption{Velocidade e sinal de controle em cada eixo para os modelos linear (à esquerda) e não linear (à direita).  
+A linha azul representa a velocidade do UAV e a linha vermelha o comando de controle correspondente.}
+\label{fig:case1_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\hspace{-1.5cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_erro_pos_lin.png}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=1.3\textwidth]{Imagens/chap02/sim/caso1_erro_pos.png}
+\end{subfigure}
+\caption{Erro de rastreamento de posição para cada grau de liberdade (\(x, y, z, \psi\)) nos modelos linear (à esquerda) e não linear (à direita).}
+\label{fig:case1_erro}
+\end{figure}
+
+Os resultados mostram que, em condições de operação de baixa velocidade, o comportamento da planta não linear aproxima-se consideravelmente do modelo linear utilizado no projeto do controle.  
+As trajetórias simuladas seguem de forma precisa as referências impostas, apresentando erros residuais mínimos e respostas suaves, com baixo esforço de controle.  
+Esses resultados confirmam a validade da aproximação linear adotada e a eficácia do controlador LQT-I para rastreamento nominal de trajetórias tridimensionais.
+
+
+\subsection{Rastreamento: Caso 2 - Vento Medido e Perturbações Dinâmicas}
+
+Neste segundo caso, são avaliadas as respostas do controlador LQT-I aplicadas à planta não linear do UAV sob a ação de vento e perturbações dinâmicas.  
+Diferentemente do cenário nominal, o modelo inclui forças exógenas provenientes de um campo de vento variável, obtido a partir de dados experimentais previamente medidos e combinados com componentes artificiais para ampliar sua variabilidade.  
+Além disso, pequenas perturbações nos torques de rotação são adicionadas para representar assimetrias nos atuadores e efeitos aerodinâmicos não modelados.
+
+Esses acréscimos permitem avaliar a robustez do controlador frente a distúrbios reais, verificando sua capacidade de manter o rastreamento estável mesmo em condições adversas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_pos_ref.png}
+\caption{Posição e trajetória de referência para cada eixo da planta não linear sob ação de vento e perturbações.  
+A linha azul representa a posição simulada (\(x, y, z, \psi\)) e a linha vermelha indica a referência correspondente.}
+\label{fig:case2_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_vel_ctrl.png}
+\caption{Velocidade e sinal de controle para cada grau de liberdade da planta não linear sob vento e perturbações.  
+A linha azul representa a velocidade do UAV e a linha vermelha o comando de controle.}
+\label{fig:case2_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_erro_pos.png}
+\caption{Erro de rastreamento de posição para cada eixo da planta não linear (\(x, y, z, \psi\)) sob condições de vento.}
+\label{fig:case2_erro}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso2_wind.png}
+\caption{Perfil temporal do vento combinado: componentes longitudinais \(v_{w,x}(t)\), \(v_{w,y}(t)\) e \(v_{w,z}(t)\) obtidas pela fusão dos sinais medidos e artificiais.}
+\label{fig:case2_wind}
+\end{figure}
+
+Os resultados mostram que o vento e os torques introduzem oscilações mínimas nas trajetórias horizontais e na atitude. Nesse sentido, o controlador LQT-I mantém o rastreamento estável e o erro de posição dentro de limites aceitáveis sem dificuldades.  
+Isso evidencia a robustez do controle frente a perturbações exógenas e valida sua aplicação em cenários reais de monitoramento aéreo em campo aberto.
+
+\subsection{Rastreamento: Caso 3 - Degrau de Vento}
+
+O terceiro cenário de simulação introduz uma perturbação mais agressiva nas condições de voo, com o objetivo de avaliar a robustez do controlador LQT-I diante de variações bruscas do vento.  
+Diferentemente dos casos anteriores, neste ensaio as componentes do vento sofrem um degrau em intensidade a partir de um determinado instante da simulação, representando uma rajada súbita atuando sobre o veículo.
+Essa variação abrupta nas três direções ($x$, $y$ e $z$) busca representar uma rajada de vento que impõe uma força exógena repentina sobre o UAV, testando a capacidade do controle em rejeitar perturbações inesperadas sem perda de estabilidade.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_wind.png}
+\caption{Perfis de vento ao longo do tempo no Caso 3. Observa-se o degrau aplicado nas componentes $x$, $y$ e $z$, simulando uma rajada súbita de vento.}
+\label{fig:case3_wind}
+\end{figure}
+
+A seguir, são apresentados os resultados obtidos para o modelo não linear do UAV com o controlador LQT-I, evidenciando os efeitos do degrau de vento sobre o rastreamento da trajetória, os sinais de controle e o erro de posição.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_pos_ref.png}
+\caption{Rastreamento de posição e referência sob a ação de degrau de vento. A linha azul representa a posição do UAV e a vermelha a trajetória desejada.}
+\label{fig:case3_pos_ref}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_vel_ctrl.png}
+\caption{Velocidade e sinais de controle em cada eixo durante a aplicação do degrau de vento. A linha azul indica a velocidade do UAV e a vermelha o comando de controle correspondente.}
+\label{fig:case3_vel_ctrl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Imagens/chap02/sim/caso3_erro_pos.png}
+\caption{Erro de rastreamento de posição para cada grau de liberdade (\(x, y, z, \psi\)) sob condição de degrau de vento.}
+\label{fig:case3_erro_pos}
+\end{figure}
+
+Mesmo com o aumento súbito das forças aerodinâmicas, o controlador LQT-I mantém o sistema estável e continua realizando o rastreamento de forma satisfatória.
+No entanto, observa-se um offset entre a velocidade e o controle, especialmente no eixo (\(x)\), onde o impacto do vento é mais expressivo.
+Essas oscilações, embora mais intensas, são progressivamente amortecidas ao longo do tempo, comprovando a capacidade do controlador de restaurar o equilíbrio e retomar um rastreamento preciso, mesmo durante a perturbação.
+
+\section{Resultados Experimentais}
+
+Uma vez validadas as simulações numéricas e ajustados os parâmetros do controlador LQT-I, a etapa subsequente consistiu na validação experimental da estratégia proposta. Esta validação foi estruturada em três fases progressivas para garantir a segurança e a consistência dos resultados: (i) validação em ambiente \textit{Hardware-in-the-loop} (HIL); (ii) voo livre nominal; e (iii) voo sob perturbação externa induzida (uso de cabo para tração).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.70\textwidth]{Imagens/chap02/campo/drone_voando.jpg}
+    \caption{Vista do experimento de campo realizado com a plataforma DJI M600 Pro no gramado do Grêmio da COPPE/UFRJ.}
+    \label{fig:foto_experimento_ilustrativa}
+\end{figure}
+
+Os ensaios de voo (fases ii e iii) foram realizados no campo de futebol do Grêmio da COPPE/UFRJ, um ambiente controlado e aberto, adequado para a execução de manobras com o veículo aéreo não tripulado. O objetivo principal desta etapa foi verificar o desempenho e a robustez do algoritmo de controle frente a incertezas de modelagem e perturbações físicas reais.
+
+\subsection{Configuração dos Cenários de Teste}
+
+Para a realização dos experimentos, utilizou-se a plataforma DJI M600 Pro, equipada com um computador de bordo responsável por computar a lei de controle LQT-I em tempo real. A validação foi dividida nos seguintes casos:
+
+\begin{itemize}
+    \item \textbf{Caso 1: Hardware-in-the-loop (HIL):} Nesta etapa, o computador de bordo foi conectado à controladora de voo A3 do drone, que por sua vez estava conectada ao simulador oficial da DJI (DJI Assistant 2). O drone permaneceu em solo (hélices paradas), mas o controlador estava em simulação de voo, permitindo validar a lógica de controle e a comunicação sem riscos físicos.
+    
+    \item \textbf{Caso 2: Voo Nominal:} O drone realizou o voo real no campo de testes, sem a introdução proposital de perturbações externas, sujeito apenas às condições ambientais naturais (como vento).
+    
+    \item \textbf{Caso 3: Voo com Perturbação (Corda):} Para testar a robustez do controlador, o drone realizou o voo com uma corda de segurança acoplada à sua estrutura. Durante a execução da trajetória, a corda foi tracionada manualmente por um operador em solo, introduzindo forças externas desconhecidas e abruptas que simulam rajadas de vento severas ou mudanças de carga.
+\end{itemize}
+
+A trajetória de referência utilizada em todos os casos foi a mesma curva hipotrocoide definida na Seção 2.4.3, parametrizada para garantir suavidade e continuidade nos comandos ($C^2$), com rastreamento focado nos eixos $x$ e $y$.
+
+\subsection{Análise do Rastreamento de Trajetória}
+
+A validação inicial em HIL (Caso 1), registrada na Figura \ref{fig:campohil}, confirmou a integridade da lei de controle e a correta comunicação entre o computador de bordo e a controladora A3, apresentando erros de rastreamento desprezíveis e trajetória suave no ambiente virtual.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Imagens/chap02/campo/drone_hil.png}
+    \caption{Visualização do simulador DJI Assistant 2 durante o teste HIL (Hardware-in-the-Loop), confirmando a execução da trajetória hipotrocoide.}
+    \label{fig:campohil}
+\end{figure}
+
+Para os voos reais, as Figuras \ref{fig:traj_xy_comp} e \ref{fig:pos_tempo_comp} apresentam os resultados para comparação entre o voo nominal (Caso 2) e o voo sob perturbação (Caso 3).
+
+A Figura \ref{fig:traj_xy_comp} ilustra a trajetória no plano XY. Observa-se que, no Caso 2, o veículo (linha azul) segue a referência (linha tracejada vermelha) com fidelidade. No Caso 3, apesar das deformações causadas pelos puxões na corda, o drone mantém a integridade global da forma geométrica, demonstrando a capacidade de recuperação do controlador.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso2_traj.png}
+        \caption{Caso 2: Voo Nominal}
+        \label{fig:traj_caso2}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso3_traj.png}
+        \caption{Caso 3: Voo com Perturbação (Corda)}
+        \label{fig:traj_caso3}
+    \end{subfigure}
+    \caption{Comparação das trajetórias realizadas no plano XY. Em (b), nota-se os desvios causados pela tração da corda e a subsequente correção pelo controlador.}
+    \label{fig:traj_xy_comp}
+\end{figure}
+
+A evolução temporal das posições é detalhada na Figura \ref{fig:pos_tempo_comp}. No Caso 3 (direita), é possível identificar visualmente os instantes de maior perturbação, onde a posição real se afasta brevemente da referência antes de convergir novamente.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso2_pos.png}
+        \caption{Posições X e Y - Caso 2}
+        \label{fig:pos_caso2}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso3_pos.png}
+        \caption{Posições X e Y - Caso 3}
+        \label{fig:pos_caso3}
+    \end{subfigure}
+    \caption{Evolução temporal das posições $x(t)$ e $y(t)$. O Caso 3 apresenta oscilações de maior amplitude devido à força externa aplicada.}
+    \label{fig:pos_tempo_comp}
+\end{figure}
+
+\subsection{Sinais de Controle e Erro}
+
+A atuação do controlador pode ser visualizada na Figura \ref{fig:ctrl_comp}, que exibe os comandos de velocidade linear ($u_x, u_y$) enviados à controladora de voo. No cenário com a corda (Caso 3), observa-se um aumento na atividade dos sinais de controle, com picos mais acentuados necessários para compensar a força de arrasto extra e anular o erro de posição acumulado. No entanto, mesmo diante dessa perturbação, o sinal de controle se mantém baixo, conforme esperado, demonstrando a validade da otimização realizada na seção \ref{sec:lqt_opt}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso2_ctrl.png}
+        \caption{Controle - Caso 2}
+        \label{fig:ctrl_caso2}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso3_ctrl.png}
+        \caption{Controle - Caso 3}
+        \label{fig:ctrl_caso3}
+    \end{subfigure}
+    \caption{Sinais de controle (velocidades comandadas em m/s) para os eixos X e Y. A maior variabilidade em (b) reflete o esforço para rejeitar a perturbação.}
+    \label{fig:ctrl_comp}
+\end{figure}
+
+Por fim, a Figura \ref{fig:erro_comp} quantifica o desempenho através do erro de rastreamento. Enquanto no voo nominal o erro se mantém majoritariamente confinado em uma faixa estreita (tipicamente $\pm 0.5$ m), no voo com perturbação ocorrem picos que ultrapassam 1.0 m nos momentos de tração excessiva. Contudo, a ação integral do controlador LQT-I garante que o erro médio não divirja, assegurando a estabilidade da missão.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso2_err.png}
+        \caption{Erro - Caso 2}
+        \label{fig:erro_caso2}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Imagens/chap02/campo/caso3_err.png}
+        \caption{Erro - Caso 3}
+        \label{fig:erro_caso3}
+    \end{subfigure}
+    \caption{Erro de rastreamento ($e = p - p_d$). Nota-se em (b) picos isolados correspondentes aos ``puxões" na corda, prontamente mitigados pelo controle.}
+    \label{fig:erro_comp}
+\end{figure}
+
+Os resultados obtidos nas três etapas, desde a validação segura em HIL até o teste de estresse com a corda, corroboram a eficácia e a robustez da metodologia de projeto. A estabilidade demonstrada, mesmo sob perturbação física direta, validou o sistema para a captura de imagens e processamento dos índices de vegetação, conforme discutido no Capítulo 3.

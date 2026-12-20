@@ -1,0 +1,312 @@
+\chapter{Metodologia Proposta}
+\label{chap3}
+
+\section{Geração de Trajetória}
+\label{sec:geracao_trajetoria}
+
+\subsection{Trajetória Arbitrária}
+
+Embora o LQR tradicional seja projetado para estabilizar sistemas lineares, ele não possui, por construção, a capacidade de rastrear trajetórias arbitrárias. Para lidar com esse problema no contexto do controle LQT-I, adota-se a estratégia de incorporar uma \textit{geração de referência} explícita no projeto do controlador. \cite{resende2025uav}.
+
+\subsubsection{Gerador de Referência}
+
+Assume-se que a trajetória de referência desejada \( y_k^d \in \mathbb{R}^{n_y} \) é gerada por um sistema linear invariante no tempo (SLIT) na forma de espaço de estados discreta:
+
+\begin{align}
+m_{k+1} &= A_m m_k, \label{eq:ref_dyn1} \\
+y_k^d &= C_m m_k, \label{eq:ref_dyn2}
+\end{align}
+
+onde:
+\begin{itemize}
+    \item \( m_k \in \mathbb{R}^{n_m} \): vetor de estado do gerador de referência;
+    \item \( A_m \): matriz de dinâmica do gerador de referência;
+    \item \( C_m \): matriz de saída, tal que o par \( (A_m, C_m) \) é observável;
+    \item \( m_0 \): condição inicial escolhida de modo a induzir a trajetória desejada.
+\end{itemize}
+
+O sistema definido por \eqref{eq:ref_dyn1}–\eqref{eq:ref_dyn2} é assumido como não controlável, sendo utilizado apenas para gerar a referência. Para garantir propriedades desejáveis de estabilidade no projeto LQR ampliado (LQT-I), impõe-se que a matriz \( A_m \) seja tal que \( \sqrt{\gamma} A_m \) seja de Schur. Para garantir essa condição, podemos analisar a Decomposição em Valores Singulares (SVD) da matriz $ A_m $ e identificar o maior valor singular $\sigma_{\max}$. Em seguida, escolhe-se $\gamma$ de modo que sua versão escalada por $\sqrt{\gamma}$ tenha norma menor que 1.
+
+\subsubsection{Procedimento de Projeto da Trajetória}
+
+A trajetória de referência contínua \( y_d(t) \) pode ser especificada analiticamente e modelada como resposta ao impulso de um sistema LIT contínuo da forma:
+
+\begin{align}
+\dot{m}(t) &= A_{mc} m(t), \\
+y_d(t) &= C_{mc} m(t), \quad m(0) = B_{mc},
+\end{align}
+
+cuja saída é dada por:
+\[
+y_d(t) = C_{mc} e^{A_{mc}t} B_{mc}.
+\]
+
+Esse sistema pode ser obtido a partir da transformada de Laplace da trajetória \( y_d(t) \), permitindo identificar as matrizes \( A_{mc}, B_{mc}, C_{mc} \) que descrevem a dinâmica da referência.
+
+Uma vez que a trajetória desejada \( y_d(t) \) é modelada como a resposta ao impulso de um sistema LIT contínuo, a próxima etapa consiste em converter esse modelo para o domínio discreto, a fim de utilizá-lo em uma estratégia de controle digital com período de amostragem \( h \). Essa conversão é realizada utilizando o método de discretização \textit{Zero-Order Hold} (ZOH), que assume que o sinal de entrada (neste caso inexistente) é mantido constante entre os instantes de amostragem.
+
+A discretização de um sistema contínuo LIT sem entrada (i.e., sistema autônomo) gera o seguinte sistema discreto:
+\begin{align}
+m_{k+1} &= A_m m_k, \label{eq:zoh_am} \\
+y_k^d &= C_m m_k, \label{eq:zoh_cm}
+\end{align}
+onde as matrizes discretas são obtidas por:
+\begin{align}
+A_m &= e^{A_{mc} h}, \\
+C_m &= C_{mc}.
+\end{align}
+A matriz de entrada \( B_m \) associada ao sistema discreto (geralmente dada por):
+\[
+B_m = \left( \int_0^h e^{A_{mc}s} ds \right) B_{mc},
+\]
+é descartada nesse contexto porque o gerador de referência é um sistema sem entrada, ou seja, ele é totalmente definido por sua condição inicial \( m_0 = B_{mc} \), a qual determina toda a evolução de \( y_k^d \).
+
+\paragraph{Relação com a Resposta ao Impulso}
+
+A trajetória desejada \( y_d(t) \) é interpretada como a resposta ao impulso do sistema contínuo. Isto é, assume-se que o sistema começa com uma condição inicial especial \( m(0) = B_{mc} \), de modo que:
+
+\[
+y_d(t) = C_{mc} e^{A_{mc} t} B_{mc}.
+\]
+
+Assim, a trajetória no tempo contínuo é gerada sem a necessidade de aplicar uma entrada explícita ao sistema. Essa ideia permite que a trajetória desejada seja incorporada de forma natural ao problema de controle como a saída de um sistema LIT, o qual pode ser embutido na formulação LQT-I. 
+
+\paragraph{Observabilidade Garantida}
+
+De forma importante, \cite{resende2025uav} ressalta que a metodologia descrita assegura que o par \( (A_m, C_m) \) obtido após a discretização é sempre observável. Isso é fundamental para garantir que o sistema aumentado (planta + gerador de referência) possa ser estabilizado por um controlador LQR.
+
+\subsubsection{Exemplo de Trajetória}
+
+Considere como exemplo uma trajetória contínua arbitrária, representada pela seguinte expressão analítica:
+
+\begin{equation}
+\eta(t) = (c_1 - c_2) \cos(c_3 t) + c_4 \cos\left(\frac{(c_1 - c_2)}{c_2} c_3 t \right) + c_5,
+\end{equation}
+
+com os parâmetros numéricos definidos como:
+\[
+c_1 = 5, \quad c_2 = 3, \quad c_3 = 0.157, \quad c_4 = 10, \quad c_5 = 5.
+\]
+
+\paragraph{Passo 1: Transformada de Laplace}
+
+O primeiro passo consiste em obter a transformada de Laplace da função \(\eta(t)\), o que nos fornece uma função racional da forma \( \mathcal{L}\{\eta(t)\} = \frac{N(s)}{D(s)} \), onde \( N(s) \) e \( D(s) \) são polinômios em \( s \). Para o caso específico, temos:
+
+\begin{equation}
+\mathcal{L}\{\eta(t)\} =
+(c_1 - c_2)\frac{s}{s^2 + c_3^2} +
+c_4 \frac{s}{s^2 + \left( \frac{(c_1 - c_2) c_3}{c_2} \right)^2} +
+\frac{c_5}{s}.
+\end{equation}
+
+Essa transformada corresponde a uma combinação de duas respostas a cossenos amortecidos (com diferentes frequências) e uma componente constante.
+
+\paragraph{Passo 2: Identificação do Sistema Contínuo}
+
+A partir da função de transferência obtida acima, é possível realizar a síntese de um sistema LIT contínuo equivalente, representado pela tripla \((A_{mc}, B_{mc}, C_{mc})\), tal que a resposta ao impulso desse sistema seja exatamente \(\eta(t)\), isto é:
+
+\[
+\eta(t) = C_{mc} e^{A_{mc} t} B_{mc}.
+\]
+
+Esse processo de identificação pode ser feito por métodos clássicos, como decomposição em frações parciais e modelagem de estados em forma canônica. O vetor de condição inicial é definido como \( m_0 = B_{mc} \), já que o sistema é autônomo e não recebe entradas.
+
+\paragraph{Passo 3: Discretização via ZOH}
+
+Com o sistema contínuo identificado, realiza-se a discretização via \textit{Zero-Order Hold} (ZOH) com um período de amostragem \( h \), resultando no sistema discreto:
+
+\begin{align}
+m_{k+1} &= A_m m_k = e^{A_{mc} h} m_k, \\
+y_k^d &= C_m m_k = C_{mc} m_k,
+\end{align}
+
+E a matriz \( B_m \) é descartada.
+
+
+\begin{remark}
+Este procedimento permite que o problema de rastreamento seja reformulado como um problema de estabilização em um sistema aumentado, no qual a referência dinâmica é incorporada diretamente no projeto LQT-I.
+\end{remark}
+
+
+\subsection{Trajetória Utilizando Mapa da Fazenda}
+
+Para ilustrar a aplicação prática do sistema de controle proposto, considera-se um cenário simulado baseado na planta real da Fazenda Fittipaldi, mostrada na Figura~\ref{fig:mapa_traj_duplo}. A missão do UAV consiste em visitar cinco pontos de interesse, todos localizados sobre dois lotes vizinhos de videiras: o lote da \textbf{esquerda}, com uma plantação mais \textbf{jovem e recente}, e o lote da \textbf{direita}, com uma plantação mais \textbf{madura e próxima da colheita}.
+
+\begin{itemize}
+    \item \textbf{Ponto 1 – Limite do Lote Maduro:} zona de transição onde se avalia diferenças microclimáticas e mudanças no vigor da cultura;
+    \item \textbf{Ponto 2 – Extremo Norte do Lote Maduro:} área com histórico de pragas, usada como ponto de verificação para algoritmos de detecção precoce.
+    \item \textbf{Ponto 3 – Centro do Lote Jovem:} análise de uniformidade de cobertura vegetativa e possíveis falhas na irrigação localizada;
+    \item \textbf{Ponto 4 – Centro do Lote Maduro:} inspeção do estado de maturação das uvas para planejamento de colheita;
+    \item \textbf{Ponto 5 – Canto Norte do Lote Jovem:} monitoramento de crescimento e verificação do espaçamento entre as fileiras recém-plantadas;
+\end{itemize}
+
+Para conectar esses pontos de forma suave e eficiente, foi utilizada uma trajetória do tipo \textit{hipotocoide}, ou seja, uma curva gerada pelo movimento de um ponto fixo em um círculo menor que rola no interior de um círculo maior. Essa escolha é motivada pela continuidade suave da curva (\(C^2\)) e pela distribuição harmônica de curvatura, que evita mudanças bruscas na orientação do veículo.
+
+Ao parametrizar a hipotocoide para passar suavemente pelos cinco pontos de interesse, obtém-se uma trajetória com acelerações suaves, adequada às restrições físicas do UAV e eficiente do ponto de vista energético. A natureza cíclica da curva também permite missões repetitivas, caso seja necessário revisitar os pontos periodicamente.
+
+Essa trajetória serve de base para a validação do controle LQT-I proposto neste trabalho, sendo utilizada nas simulações para avaliação de rastreamento, robustez e rejeição de perturbações.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[height=7cm]{Imagens/chap02/fazenda_mapa_real.png}
+        \caption{Mapa real da Fazenda Fittipaldi com os dois lotes vizinhos: à esquerda (plantação jovem) e à direita (plantação madura).}
+        \label{fig:mapa_real}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[height=7cm]{Imagens/chap02/mapa_fazenda.png}
+        \caption{Esquema da trajetória planejada com cinco pontos de interesse e curva do tipo hipotocoide.}
+        \label{fig:traj_hipotocoide}
+    \end{subfigure}
+    \caption{Comparação entre o mapa real da fazenda (à esquerda) e o esquema da missão de monitoramento (à direita).}
+    \label{fig:mapa_traj_duplo}
+\end{figure}
+
+\subsection{Modelagem da Trajetória}
+
+A trajetória de referência utilizada para testes de rastreamento é composta por quatro sinais contínuos e suaves, correspondentes às variáveis \(x(t)\), \(y(t)\), \(z(t)\) e \(\psi(t)\) (yaw). A trajetória no plano \(xy\) descreve uma \textbf{hipotrocoide}, curva comumente utilizada para representar trajetórias fechadas, suaves e não triviais, sendo ideal para cobrir uma área com sobreposição controlada em tarefas de sensoriamento.
+
+A seguir, descrevem-se os sinais utilizados:
+
+\begin{itemize}
+    \item \textbf{Trajetória em \(x(t)\):} 
+    \[
+    x(t) = (c_1 - c_2) \cos(c_3 t) + c_4 \cos\left(\frac{(c_1 - c_2) c_3}{c_2} t \right), \quad \text{com } y_{ss} = 2,
+    \]
+    onde \(c_1 = 5\), \(c_2 = 3\), \(c_3 =  0.1571\), \(c_4 = 5\). O valor de \(y_{ss}\) é somado como deslocamento vertical.
+
+    \item \textbf{Trajetória em \(y(t)\):} 
+    \[
+    y(t) = (c_1 - c_2) \sin(c_3 t) - c_4 \sin\left(\frac{(c_1 - c_2) c_3}{c_2} t \right), \quad \text{com } y_{ss} = 2.
+    \]
+    Os mesmos parâmetros \(c_1\) a \(c_4\) e \(c_3\) são utilizados. A combinação de dois cossenos/senos com frequências próximas produz a forma fechada característica da hipotrocoide.
+
+    \item \textbf{Trajetória em altitude \(z(t)\):} 
+    \[
+    z(t) = \cos(c_3 t) + y_{ss}, \quad \text{com } c_3 = \frac{3 \cdot 0.1571}{10}, \quad y_{ss} = 10.
+    \]
+    A altitude oscila suavemente ao redor de 10 metros, garantindo variação vertical para testes de rastreamento em diferentes altitudes.
+
+    \item \textbf{Trajetória em yaw \(\psi(t)\):}
+    \[
+    \psi(t) = \left(\frac{45\pi}{180}\right) \cos(c_3 t), \quad \text{com } c_3 = \frac{3 \cdot 0.1571}{20}, \quad y_{ss} = 0.
+    \]
+    A orientação do veículo oscila suavemente em torno de 0 graus, com amplitude de 45 graus (em radianos), permitindo observar o desempenho do controle de yaw durante manobras.
+\end{itemize}
+
+A partir da modelagem contínua da trajetória, é possível encontrar o sistema LIT de referência descrito por \((A_{m}, B_{m}, C_{m})\) para o modelo.
+
+
+\section{Sintonia Ótima do Controle LQT-I}
+\label{sec:lqt_opt}
+
+Uma vez definida a trajetória de referência e estabelecido o modelo linear de controle, é possível realizar um loop de simulação com o modelo não linear completo do drone, de modo a ajustar os ganhos do controlador LQT-I.  
+A lógica central consiste em projetar o controle discreto a partir da planta linear, e aplicá-lo, por meio de uma equivalência de \textit{Zero-Order Hold} (ZOH), sobre a planta não linear, que representa o comportamento real do UAV.  
+Esse processo permite que o sistema seja ajustado de forma iterativa, buscando o melhor desempenho em rastreamento de trajetória e estabilidade.
+
+\subsection{Formulação do Problema de Otimização}
+
+O processo de sintonia é estruturado como um problema de otimização restrita, cujo objetivo é encontrar os parâmetros \( Q_e \), \( R \) e \( \gamma \) que minimizam o erro de rastreamento entre a trajetória de referência e a resposta do sistema. A função custo é formulada como:
+
+\begin{center}
+\begin{minipage}{0.9\linewidth}
+\begin{equation}
+\begin{aligned}
+\min_{Q_e,\,R,\,\gamma} \quad &  
+J(Q_e, R, \gamma) =
+\sum_{t=0}^{T_{\text{simu}}} || e(t) ||_2^2
++ \phi(u) \\[6pt]
+\textrm{s.a.:} \quad &  
+\hspace{50pt} Q_e > 0, \\[3pt]
+& \hspace{50pt} R > 0, \\[3pt]
+& \hspace{40pt} 0 < \gamma < 1.
+\end{aligned}
+\label{eq:lqt_opt_problem}
+\end{equation}
+\end{minipage}
+\end{center}
+
+\noindent
+onde \( e(t) = y_d(t) - y(t) \in \mathbb{R}^4 \) é o vetor de erro de rastreamento entre a saída desejada \( y_d(t) \) e a saída medida \( y(t) \), correspondente aos quatro graus de liberdade do sistema \((x, y, z, \psi)\).
+
+A função de penalização adicional \(\phi(u)\) é definida como:
+
+\[
+\phi(u) = 
+\begin{cases}
+\rho \, (\max(|u|) - \kappa)^2, & \text{se } \max(|u|) > \kappa \\
+0, & \text{caso contrário}
+\end{cases}
+\]
+
+Essa penalização quadrática é aplicada apenas quando os comandos de controle \(u(t)\) excedem o limite admissível \(\kappa\), promovendo uma suavização dos esforços de controle e evitando saturações indesejadas.
+
+O esquema geral do processo de otimização é ilustrado na Figura~\ref{fig:opt_scheme}.  
+O bloco de otimização (\textit{Opt}) fornece iterativamente novos valores de \( (Q_e, R, \gamma) \) ao simulador (\textit{Sim}), que executa o modelo não linear do drone para a missão especificada.  
+Os erros de rastreamento obtidos são retornados ao otimizador, que avalia a função de custo e ajusta os parâmetros até a convergência para uma solução ótima.
+
+\begin{figure}[H]
+    %\centering
+    \hspace{-0.6cm}
+    \includegraphics[height=4.3cm]{Imagens/chap02/optimizationloop.png}
+    \caption{Estrutura da simulação e laço de otimização para ajuste dos parâmetros $Q_e$, $R$ e $\gamma$.}
+    \label{fig:opt_scheme}
+\end{figure}
+
+
+\subsection{Método de Otimização}
+
+A busca pelos parâmetros ótimos é realizada por meio de um método de otimização sem derivadas, que opera como uma caixa preta.  
+O otimizador não depende de informações analíticas da planta, mas apenas das respostas de simulação, ajustando iterativamente os parâmetros para reduzir o erro total.  
+A cada iteração, o controlador discreto LQT-I é recalculado com base nos novos ganhos e aplicado à planta não linear, simulando o comportamento do drone real em voo.
+
+Esse processo é repetido até a convergência da função custo, garantindo que o conjunto de parâmetros resultante produza o melhor equilíbrio entre precisão de rastreamento e esforço de controle para esse percurso pré estabelecido.  
+Dessa forma, o ciclo de otimização atua de forma totalmente automatizada, permitindo que a calibração do controlador seja realizada diretamente em função do desempenho dinâmico observado na simulação.
+
+\subsection{Resultados da Sintonia}
+
+Após a convergência do processo de otimização, foram obtidos os seguintes parâmetros ótimos:
+
+\begin{align}
+    Q_e^\star &= 0.0012, \\
+    R^\star &= 1.4255, \\
+    \gamma^\star &= 0.9900.
+\end{align}
+
+Os resultados indicam um ajuste eficiente, com \(\gamma\) próximo de 1, refletindo uma resposta de referência suavizada, e uma boa relação entre o peso do erro de rastreamento (\(Q_e\)) e o esforço de controle (\(R\)). Essa sintonia garante rastreamento estável e suave ao longo da trajetória hipotrocoide projetada, respeitando os limites físicos do drone e assegurando convergência assintótica do erro. Vale ressaltar que o valor de \(\kappa = 5\) foi escolhido na função custo com o objetivo de manter a premissa de que o drone opera em baixas velocidades, conforme discutido em \ref{model_simp}.
+
+\section{Aquisição e Pré-Processamento de Imagens}
+As imagens utilizadas neste estudo foram capturadas durante uma visita técnica à Fazenda Fittipaldi, em Petrolina-PE, utilizando um drone remotamente pilotado como prova de conceito. Embora o drone utilizado para a coleta das imagens não fosse o mesmo empregado no projeto de controle, o objetivo principal foi testar a viabilidade do índice vNDVI em campo, ou seja, apenas servindo como ferramenta para a captura de imagens. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imagens/chap03/exemplodrone.png}
+    \caption{Exemplo de imagem aérea capturada por drone na Fazenda IP Fittipaldi, ilustrando a aplicação de tecnologia UAV para monitoramento agrícola.}
+    \label{fig:enter-label1}
+\end{figure}
+
+Durante os sobrevoos programados, as imagens foram obtidas por uma câmera RGB acoplada ao drone. Após a captura, as imagens passaram por um processo de pré-visualização para seleção das áreas de interesse. Posteriormente, foram submetidas a um pré-processamento para separação das bandas espectrais (R, G e B) e correção de possíveis distorções geométricas introduzidas durante o voo.
+
+\section{Cálculo do vNDVI}
+O índice vNDVI foi calculado utilizando a fórmula apresentada em \cite{COSTA2020105334}:
+\begin{equation}
+    vNDVI = 0.5268 \cdot R^{-0.1294} \cdot G^{0.3389} \cdot B^{-0.3118}
+\end{equation}
+
+Conforme apontado por \cite{COSTA2020105334}, a fórmula do vNDVI possui a limitação de não ser normalizada, o que pode resultar em valores superiores a 1 em áreas não correspondentes à vegetação. Para mitigar esse problema, adotou-se o tratamento sugerido no estudo, que consiste em ajustar valores acima de 1 para 1. Essa abordagem garante que os resultados sejam consistentes e reflitam com precisão as condições reais da vegetação analisada.
+
+
+\section[Cálculo do NDVI Arai]{Cálculo do NDVI\(_{Arai}\)}
+Como alternativa para comparação, foi considerado o índice NDVI\(_{Arai}\), proposto em \cite{Arai2016}. Este índice utiliza um valor estimado de NIR (infravermelho próximo) baseado na banda verde, conforme definido pelas seguintes equações:
+
+\begin{equation}
+    NIR_{\text{estimado}} = \frac{360.6 - G}{1.1941},
+\end{equation}
+\begin{equation}
+    NDVI_{\text{Arai}} = \frac{NIR_{\text{estimado}} - R}{NIR_{\text{estimado}} + R}.
+\end{equation}
+
+O NDVI\(_{Arai}\) foi incluído por também apresentar resultados coerentes em vinhedos, conforme demonstrado por \cite{Souza}. A escolha desse índice como comparativo reforça a análise da viabilidade do vNDVI, permitindo validar sua robustez em um contexto real.

@@ -1,0 +1,87 @@
+# ==============================================================================
+# Large Raw Field Data & Media
+# ==============================================================================
+*.bag
+*.bag.active
+*.mp4
+*.MP4
+*.lrf
+*.LRF
+*.srt
+*.SRT
+*.mov
+*.MOV
+*.avi
+*.AVI
+*.zip
+*.tar.gz
+*.7z
+
+field_experiments/media/raw_videos/
+field_experiments/rosbags/
+vndvi_pipeline/data/raw_videos/
+vndvi_pipeline/data/sample_images/*.png
+
+# Large local plot/report duplicates (>10 MB)
+field_experiments/plots/campo.png
+vndvi_pipeline/reports/
+vndvi_pipeline/vNDVI.ipynb
+
+# ==============================================================================
+# Thesis PDFs & Copyrighted References
+# ==============================================================================
+docs/FinalThesis.pdf
+docs/thesis/thesis.pdf
+docs/references/
+docs/thesis/Imagens/chap01/fazenda.png
+docs/thesis/Imagens/chap03/exemplodrone.png
+
+# ==============================================================================
+# LaTeX Build Artifacts
+# ==============================================================================
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.abx
+*.syx
+*.nav
+*.snm
+*.vrb
+
+# ==============================================================================
+# ROS / Catkin Build Artifacts
+# ==============================================================================
+ros_ws/build/
+ros_ws/devel/
+ros_ws/install/
+ros_ws/logs/
+*.pyc
+__pycache__/
+.venv/
+venv/
+
+# ==============================================================================
+# MATLAB Artifacts
+# ==============================================================================
+*.asv
+*.m~
+*.slxc
+slprj/
+
+# ==============================================================================
+# OS / Editor Files
+# ==============================================================================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

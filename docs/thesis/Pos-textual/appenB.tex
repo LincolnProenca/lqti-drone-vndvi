@@ -1,0 +1,286 @@
+\chapter{Controladores Internos do UAV}
+\label{apendiceB}
+
+Este apêndice apresenta os controladores internos empregados na dinâmica do UAV, baseados em hipóteses padrão e aproximações validadas em plataformas comerciais como o DJI M600, adotando uma abordagem com realimentação linearizante, ação feedforward e integral.
+
+\section{Modelo para Projeto dos Controladores Internos}
+
+Consideram-se as seguintes hipóteses para o desenvolvimento do modelo dinâmico do UAV:
+
+\begin{description}
+  \item[{\bf (H1)}] O tensor de inércia constante do rotor $i$-ésimo (hélice mais motor), representado em $\mathcal{E}_i$, é diagonal,
+  $
+  I_i = \mathrm{diag}\left([I_{xi}, I_{yi}, I_{zi}]\right),
+  $
+  com $I_{xi}=I_{yi} = I_{xy}$ e $I_{zi} = I_z$, $\forall i$.
+
+  \item[{\bf (H2)}] O tensor de inércia constante da estrutura do UAV, representado em $\mathcal{E}_b$, também é diagonal,
+  $
+  I_b = \mathrm{diag}([I_{bx}, I_{by}, I_{bz}]).
+  $
+
+  \item[{\bf (H3)}] Os vetores de empuxo das hélices são paralelos entre si,
+  $
+  \mu_i = e_3,
+  $
+  implicando $h=0$.
+\end{description}
+
+Ao considerar \textbf{(H2)}, temos que o tensor de inércia total do sistema é:
+$$\mathcal{J}:=\left[I_b+\sum_{i=1}^{n_r}\bar{I}_i\right]=\mbox{diag}\left(\left[\begin{array}{ccc}\mathcal{J}_{x} & \mathcal{J}_{y} & \mathcal{J}_{z}\end{array}\right]\right)\,,$$
+e, portanto, tem-se que
+$$\Omega \times \mathcal{J} \Omega = \left[\begin{array}{c}(\mathcal{J}_z-\mathcal{J}_y) \Omega_y \Omega_z \\(\mathcal{J}_x-\mathcal{J}_z) \Omega_x \Omega_z  \\ (\mathcal{J}_y-\mathcal{J}_x) \Omega_x \Omega_y \end{array}\right]\,.$$
+\subsection*{Alocação de Controle}
+Define-se o momento total aplicado sobre o corpo:
+\[
+M := \sum_{i=1}^{n_r} \left(p_{bi} \times T_i \right) + \sum_{i=1}^{n_r} \tau_{d i},
+\]
+onde $T_i = \mu_i f_i$. Assim,
+\[
+M = \sum_{i=1}^{n_r} \left[(p_{bi} \times \mu_i) + c_\tau s_i \mu_i \right] f_i,
+\]
+que pode ser disposto matricialmente como
+$$M=\left[\begin{array}{cccc}p_{b1} \times \mu_1 + c_\tau s_1 \mu_1 & p_{b2} \times \mu_2 + c_\tau s_2 \mu_2 & \ldots & p_{b \mu_{r}} \times \mu_{n_{r}}  + c_\tau s_{n_r} \mu_{n_r}\end{array}\right]
+\left[\begin{array}{c}f_1 \\ f_2 \\ \vdots \\ f_{n_r}\end{array}\right]\,.$$
+
+Com a hipótese de empuxos paralelos \textbf{(H3)}, tem-se $\mu_i = e_3$ e empuxo total
+\[
+f = \sum_{i=1}^{n_r} f_i,
+\]
+permitindo reescrever:
+$$\left[\begin{array}{c}f \\M\end{array}\right]= \left[\begin{array}{cccc}1 & 1 & \ldots & 1\\
+p_{b1} \times \mu_1 + c_\tau s_1 \mu_1 & p_{b2} \times \mu_2 + c_\tau s_2 \mu_2 & \ldots & p_{b \mu_{r}} \times \mu_{n_{r}}  + c_\tau s_{n_r} \mu_{n_r}\end{array}\right] \left[\begin{array}{c}f_1 \\ f_2 \\ \vdots \\ f_{n_r}\end{array}\right]\,.$$
+
+Dessa forma, a dinâmica do UAV pode ser reescrita como:
+\begin{align}
+\mathcal{M}\dot{v} &= -\mathcal{M} g e_3 + R f e_3 + F_{drag}, \nonumber\\
+\mathcal{J}\dot{\Omega} &= -\Omega \times (\mathcal{J}\Omega) + M + \tau_{drag} + \tau_{dist}, \nonumber\\
+\dot{R} &= R \hat{\Omega}, \nonumber
+\end{align}
+com 
+\[
+\mathcal{J} =
+\begin{bmatrix}
+n_r I_{xy} + I_{bx} & 0 & 0 \\
+0 & n_r I_{xy} + I_{by} & 0 \\
+0 & 0 & n_r I_z + I_{bz}
+\end{bmatrix}.
+\]
+e
+$$\tau_{dist}:=- \sum_{i=1}^{n_r} D_i=\left[\begin{array}{c} I_{z}  \Omega_y \sum_{i=1}^{n_r} \dot{\theta}_i \\ 
+-I_{z}   \Omega_x  \sum_{i=1}^{n_r} \dot{\theta}_i\\ 
+I_{z}  \sum_{i=1}^{n_r}\ddot{\theta}_i\end{array}\right]\,.$$
+
+Para o projeto dos controladores, $F_{drag}$, $\tau_{drag}$ e $\tau_{dist}$ são tratados como perturbações. A atuação é realizada via empuxo total $f$ e momentos $M$.
+
+Utilizando a representação por ângulos de Euler $(\phi,\theta,\psi)$, a relação entre velocidade angular do corpo $\Omega$ e os ângulos é
+\[
+\begin{bmatrix}
+\dot{\phi} \\ \dot{\theta} \\ \dot{\psi}
+\end{bmatrix}
+= J_R^{-1} \Omega, \quad \text{onde}\quad
+J_R^{-1}(\theta,\phi) = \frac{1}{\cos \theta}
+\begin{bmatrix}
+\cos \theta & \sin \phi \sin \theta & \cos \phi \sin \theta \\
+0 & \cos \phi \cos \theta & -\sin \phi \cos \theta \\
+0 & \sin \phi & \cos \phi
+\end{bmatrix}.
+\]
+Assumindo ângulos pequenos $(\phi,\theta)$, aproxima-se $J_R \approx I$, assim,
+\[
+\Omega = 
+\begin{bmatrix}
+\dot{\phi} \\ \dot{\theta} \\ \dot{\psi}
+\end{bmatrix}, \quad \Rightarrow \quad
+\begin{bmatrix}
+\ddot{\phi} \\ \ddot{\theta} \\ \ddot{\psi}
+\end{bmatrix}
+= \mathcal{J}^{-1} \left( -\Omega \times (\mathcal{J} \Omega) + M + \tau_{drag} + \tau_{dist} \right).
+\]
+Assim, a dinâmica aproximada é dada por
+\begin{align}
+\mathcal{M} \ddot{p}_x &= (\sin \psi \sin \phi + \cos \phi \sin \theta \cos \psi) f + \mathcal{D}_x, \nonumber\\
+\mathcal{M} \ddot{p}_y &= (- \cos \psi \sin \phi + \sin \psi \sin \theta \cos \phi) f + \mathcal{D}_y, \nonumber\\
+\mathcal{M} \ddot{p}_z &= -\mathcal{M} g + (\cos \phi \cos \theta) f + \mathcal{D}_z, \nonumber\\
+\ddot{\phi} &= \dot{\theta} \dot{\psi} \frac{\mathcal{J}_y - \mathcal{J}_z}{\mathcal{J}_x} + \frac{M_x}{\mathcal{J}_x} + \frac{\mathcal{D}_{\Omega_x}}{\mathcal{J}_x}, \nonumber\\
+\ddot{\theta} &= \dot{\phi} \dot{\psi} \frac{\mathcal{J}_z - \mathcal{J}_x}{\mathcal{J}_y} + \frac{M_y}{\mathcal{J}_y} + \frac{\mathcal{D}_{\Omega_y}}{\mathcal{J}_y}, \nonumber\\
+\ddot{\psi} &= \dot{\theta} \dot{\phi} \frac{\mathcal{J}_x - \mathcal{J}_y}{\mathcal{J}_z} + \frac{M_z}{\mathcal{J}_z} + \frac{\mathcal{D}_{\Omega_z}}{\mathcal{J}_z}. \nonumber
+\end{align}
+
+\section{Leis Preliminares de Controle Interno}
+
+Assume-se que as trajetórias desejadas para cada grau de liberdade são suaves, e os estados $(p_x,p_y,p_z,\phi,\theta,\psi)$ e suas derivadas são disponíveis para realimentação.
+
+Aqui, consideramos malhas internas de controle simplificadas baseadas em controladores por linearização por realimentação, com ações de feedforward e integral. Basicamente, todos os subsistemas são aproximados por integradores duplos (apenas para projeto do controle), o que permite projetar facilmente controladores para rastreamento de posição ou de velocidade.
+
+Em particular, para o rastreamento de velocidade, os controladores internos asseguram que o UAV esteja em modo de voo controlado por velocidade, de modo que o rastreamento assimptótico quase global da velocidade seja garantido, no sentido de que o vetor de velocidade $v(t)=\dot{p}(t)$ do UAV acompanhe assintoticamente um vetor de velocidade comandado $v_d(t)$, isto é,
+$$
+\dot{p}(t) = \begin{bmatrix} \dot{p}_x(t) \\ \dot{p}_y(t) \\ \dot{p}_z(t) \end{bmatrix} = v(t) \to v_d(t) := \begin{bmatrix} u_x(t) \\ u_y(t) \\ u_z(t) \end{bmatrix}, \quad \text{quando } t \to \infty.
+$$
+Além disso, assume-se que, neste modo de voo, a taxa do ângulo de guinada (yaw) também acompanha assintoticamente uma velocidade comandada de yaw:
+$$
+\dot{\psi}(t) \to \dot{\psi}_d(t) := u_\psi(t), \quad \text{quando } t \to \infty.
+$$
+
+
+\subsection[Controle de Altitude z]{Controle de Altitude ($z$)}
+
+A dinâmica do eixo vertical é
+\begin{equation}
+\ddot{p}_z = \frac{k_h(t)}{\mathcal{M}} f - g + \frac{\mathcal{D}_z}{\mathcal{M}}, \quad \text{onde} \ k_h(t) := \cos \phi(t) \cos \theta(t). \label{eq:dynZ_kh}
+\end{equation}
+
+O controle de altitude com ação integral é definido por
+\[
+\mathcal{U}_z := -k_d^z (\dot{p}_z - u_z) + \dot{u}_z - k_i^z \int_0^t (\dot{p}_z(\tau) - u_z(\tau)) d\tau,
+\]
+com referência de velocidade $u_z$.
+
+O empuxo é calculado como
+\[
+f = \frac{\mathcal{M}}{k_h(t)} (\mathcal{U}_z + g).
+\]
+
+Resultando na dinâmica fechada
+\[
+(\ddot{p}_z - \dot{u}_z) + k_d^z (\dot{p}_z - u_z) + k_i^z \int_0^t (\dot{p}_z(\tau) - u_z(\tau)) d\tau = \frac{\mathcal{D}_z}{\mathcal{M}},
+\]
+que assegura convergência de $\dot{p}_z$ para $u_z$.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{Imagens/app/DroneControlBlocks3.jpg}
+\caption{Controle de Velocidade da Altitude.}
+\label{fig:block1alt}
+\end{figure}
+
+\subsection[{Controle de Yaw}]{Controle de Yaw ($\psi$)}
+
+A dinâmica aproximada do yaw é
+\[
+\ddot{\psi} = \mathcal{U}_\psi + \frac{\mathcal{D}_{\Omega_z}}{\mathcal{J}_z},
+\]
+onde
+\[
+M_z = - \dot{\theta} \dot{\phi} (\mathcal{J}_x - \mathcal{J}_y) + \mathcal{J}_z \mathcal{U}_\psi.
+\]
+
+O controle é projetado como
+\[
+\mathcal{U}_\psi := -k_d^\psi (\dot{\psi} - u_\psi) + \dot{u}_\psi - k_i^\psi \int_0^t (\dot{\psi}(\tau) - u_\psi(\tau)) d\tau,
+\]
+com $u_\psi$ a referência de velocidade angular.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{Imagens/app/DroneControlBlocks2.jpg}
+\caption{Controle de Velocidade de Yaw.}
+\label{fig:block1yaw}
+\end{figure}
+
+\subsection[Controle de Posição x,y]{Controle de Posição $(x,y)$}
+
+As dinâmicas nos eixos $x,y$ podem ser aproximadas por:
+\[
+\begin{bmatrix}
+\ddot{p}_x \\ \ddot{p}_y
+\end{bmatrix} \approx
+R_\psi
+\begin{bmatrix}
+\sin \theta \cos \phi \\
+-\sin \phi
+\end{bmatrix} \frac{f}{\mathcal{M}} +
+\begin{bmatrix}
+\mathcal{D}_x / \mathcal{M} \\
+\mathcal{D}_y / \mathcal{M}
+\end{bmatrix},
+\]
+onde
+\[
+R_\psi = 
+\begin{bmatrix}
+\cos \psi & -\sin \psi \\
+\sin \psi & \cos \psi
+\end{bmatrix}.
+\]
+
+Para garantir o rastreamento, supõe-se $\theta \approx \theta_d$ e $\phi \approx \phi_d$, obtidos a partir de
+\[
+\begin{bmatrix}
+\sin \theta_d \cos \phi_d \\
+-\sin \phi_d
+\end{bmatrix}
+= R_\psi^{-1}
+\begin{bmatrix}
+\mathcal{U}_x \\
+\mathcal{U}_y
+\end{bmatrix} \frac{\mathcal{M}}{f},
+\]
+onde
+\[
+\mathcal{U}_x := -k_d^x (\dot{p}_x - u_x) + \dot{u}_x - k_i^x \int_0^t (\dot{p}_x(\tau) - u_x(\tau)) d\tau,
+\]
+\[
+\mathcal{U}_y := -k_d^y (\dot{p}_y - u_y) + \dot{u}_y - k_i^y \int_0^t (\dot{p}_y(\tau) - u_y(\tau)) d\tau.
+\]
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{Imagens/app/DroneControlBlocks1.jpg}
+\caption{Controle de Velocidade nos Eixos $(x,y)$.}
+\label{fig:block1xy}
+\end{figure}
+
+\subsection{Controle de Roll e Pitch}
+
+Considerando pequenas variações angulares, as dinâmicas são
+\[
+\ddot{\phi} = \mathcal{U}_\phi + \frac{\mathcal{D}_{\Omega_x}}{\mathcal{J}_x}, \quad
+M_x = -\dot{\theta} \dot{\psi} (\mathcal{J}_y - \mathcal{J}_z) + \mathcal{J}_x \mathcal{U}_\phi,
+\]
+\[
+\ddot{\theta} = \mathcal{U}_\theta + \frac{\mathcal{D}_{\Omega_y}}{\mathcal{J}_y}, \quad
+M_y = -\dot{\phi} \dot{\psi} (\mathcal{J}_z - \mathcal{J}_x) + \mathcal{J}_y \mathcal{U}_\theta.
+\]
+
+Os controladores PD são
+\[
+\mathcal{U}_\phi = -k_p^\phi (\phi - \phi_d) - k_d^\phi \dot{\phi},
+\quad
+\mathcal{U}_\theta = -k_p^\theta (\theta - \theta_d) - k_d^\theta \dot{\theta}.
+\]
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{Imagens/app/DroneControlBlocks4.jpg}
+\caption{Controle Roll/Pitch de Posição.}
+\label{fig:block1att}
+\end{figure}
+
+Alternativamente, podem-se controlar as trajetórias $\sin(\phi)$ e $\sin(\theta)$ via leis de controle adequadas, definindo as dinâmicas $s_\phi := \sin \phi$ e $s_\theta := \sin \theta$, detalhadas na literatura.
+
+\section{Considerações Finais}
+
+\begin{remark}{\bf (Sobre as Propriedades de Estabilidade das Malhas Internas de Controle)}
+Ao escolher adequadamente os ganhos de controle, é possível impor um desempenho suficientemente aceitável em malha fechada para os demais graus de liberdade, concluindo-se que, para comandos de baixa aceleração e baixa influência de arrasto aerodinâmico, o erro tende a zero conforme $t \rightarrow \infty$. Para qualquer eventual erro residual na malha interna de controle, o laço externo de controle de posição poderá compensá-lo. Como citado, controladores internos mais sofisticados poderiam ser considerados.
+\end{remark}
+
+\begin{remark}{\bf (Sobre a Rejeição de Distúrbios)}
+Importa destacar que malhas internas de controle mais elaboradas poderiam ser projetadas para enfrentar os termos de distúrbios de forma mais eficaz. No entanto, para manter a simplicidade, focamos em controladores por linearização por realimentação com ações feedforward e integral que proporcionam um desempenho razoável em malha fechada, tanto em simulações quanto em experimentos. Isso nos permite concentrar esforços no controle robusto para o rastreamento de trajetórias de posição.
+\end{remark}
+
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{Imagens/app/DroneControlBlocks5.jpg}
+\caption{Modelos Não Lineares para Simulação e Projeto do Controle Interno.}
+\label{fig:block1nonlin}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=10cm]{Imagens/app/DroneControlBlocks6.jpg}
+\caption{Modelos Lineares (para cada grau de liberdade) para Projeto do Controle Externo.}
+\label{fig:block1lin}
+\end{figure}
+

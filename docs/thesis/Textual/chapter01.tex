@@ -1,0 +1,80 @@
+\chapter{Introdução}
+
+Este capítulo apresenta o contexto geral do trabalho, destacando as motivações para o uso de veículos aéreos não tripulados (UAVs) em aplicações agrícolas, especialmente no monitoramento de vinhedos. São discutidos os principais desafios associados à estimativa do vigor vegetativo, bem como o papel de índices de vegetação na agricultura de precisão. Em seguida, é apresentada a revisão bibliográfica, que fundamenta a formulação do problema e a escolha das técnicas empregadas. Por fim, são descritos os objetivos do estudo e a organização do documento.
+
+\section{Motivação}
+A produção agrícola, especialmente em culturas de alta complexidade como a viticultura, enfrenta desafios crescentes relacionados à eficiência e precisão no manejo. Na Fazenda Fittipaldi, localizada no Vale do São Francisco, esses desafios foram apresentados por Pedro Fittipaldi, sócio da propriedade, que destacou os problemas associados às práticas tradicionais utilizadas atualmente. Entre as dificuldades relatadas estão a estimativa de produção, manejo de irrigação, monitoramento de doenças, checagem de pulverização e análise da degrana da uva, todas realizadas de forma manual e sujeitas a erros humanos, atrasos e limitações tecnológicas.
+
+A estimativa de produção, por exemplo, inclui a contagem de cachos, a análise da quantidade de bagas por cacho e a aferição do peso das bagas. Esses processos são realizados manualmente por equipes treinadas, que coletam amostras representando cerca de 0,01\% da área total. Com base nessas amostras, estimativas estatísticas são calculadas para toda a produção. Esse método, além de demorado, com atrasos que podem ultrapassar uma semana, depende da experiência do profissional, sendo vulnerável à subjetividade humana e a erros. Isso compromete decisões sobre o manejo nutricional e a capacidade de planejar a colheita de forma precisa.
+
+No manejo da irrigação, a aferição de umidade do solo é realizada de forma rudimentar, utilizando a técnica do ``capitão". Nessa abordagem, o operador coleta amostras de solo em duas profundidades (0-20 cm e 20-40 cm), amassa o material e avalia sua consistência manualmente. Embora simples, essa técnica é altamente subjetiva e limitada pela variabilidade das condições do solo, como a maior permeabilidade de solos arenosos ou a retenção de água em solos argilosos. Essa subjetividade prejudica a otimização do uso de água, especialmente em uma região onde a gestão hídrica é crucial.
+
+O monitoramento de doenças, especialmente as fúngicas, é realizado por pragueiros que seguem protocolos específicos desenvolvidos por instituições como a EMBRAPA. O monitoramento é feito por amostragem, o que torna impossível cobrir toda a área do parreiral, especialmente à medida que a massa foliar das plantas aumenta. Isso dificulta a detecção precoce de doenças e o manejo preventivo. O problema é agravado pela agressividade de pragas como a \textit{Glomerella Cingulatta}, cuja propagação rápida torna as intervenções tardias menos eficazes.
+
+A checagem da pulverização também apresenta desafios críticos. A aplicação de defensivos é monitorada visualmente por um encarregado, que acompanha o tratorista responsável pela operação. Erros frequentes incluem a omissão de áreas (ao “pular” ruas) ou o uso inadequado de produtos, como aplicação em velocidades ou fases fenológicas inadequadas. Esses erros podem causar resíduos fora do limite permitido, fitotoxicidade ou falhas na proteção contra pragas, afetando diretamente a produtividade e a qualidade dos frutos.
+
+Por fim, o processo de análise da degrana da uva, relacionado à relação entre os índices de Brix e acidez, é realizado externamente, com amostras enviadas para laboratórios especializados. Essa abordagem demanda de 4 a 7 dias para entrega dos resultados, o que pode ser crítico em casos de degrana acelerada, onde perdas financeiras significativas são inevitáveis devido à inviabilidade de reversão do processo.
+
+Esses desafios revelam uma lacuna na adoção de ferramentas capazes de fornecer observações mais frequentes, objetivas e espacialmente abrangentes. Nas últimas décadas, tecnologias de sensoriamento remoto e veículos aéreos não tripulados (UAVs) têm se mostrado promissoras ao possibilitar a obtenção de dados georreferenciados de alta resolução espacial e temporal, enquanto índices espectrais tornaram-se referência na caracterização da saúde da vegetação. Nesse contexto, o presente trabalho propõe o desenvolvimento de um sistema integrado baseado em drones autônomos e análise de imagens para monitorar o vigor das plantas, correlacionar informações com produtividade e identificar regiões críticas de forma eficiente, superando limitações das práticas tradicionais ao ampliar a cobertura espacial, acelerar o ciclo de diagnóstico e reduzir a dependência de processos manuais.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagens/chap01/fazenda.png}
+    \caption{Fazenda IP Fittipaldi, Petrolina, PE}
+    \label{fig:enter-label}
+\end{figure}
+
+
+
+\section{Revisão Bibliográfica}
+A aplicação de UAVs (Veículos Aéreos Não Tripulados) na agricultura de precisão tem se destacado pela capacidade de aquisição de dados em alta resolução espacial e temporal, fornecendo suporte à tomada de decisão rápida e orientada por evidências. Nesse contexto, \cite{info10110349} revisam o papel dos drones em diferentes etapas do manejo agrícola, apontando como a coleta aérea de imagens pode reduzir custos operacionais e aumentar a eficiência produtiva.
+
+No caso específico da viticultura, diversas pesquisas ressaltam o potencial de imagens obtidas por drones para caracterização espacial do vinhedo. Estudos como os de \cite{FERRO202336} e \cite{Emurlova2024} mostram que índices de vegetação (VIs) derivados de imagens multiespectrais, em particular o NDVI, podem ser correlacionados com variáveis agronômicas importantes, incluindo vigor vegetativo e produtividade, permitindo identificar variabilidade na área de cultivo e orientar intervenções localizadas. Complementarmente, trabalhos como \cite{Matese} destacam alternativas ao NDVI tradicional, como NDRE e GNDVI, ampliando o espectro de análises e evidenciando a versatilidade de abordagens baseadas em VIs no monitoramento de vinhedos.
+
+Entretanto, o uso de sensores multiespectrais pode elevar significativamente os custos de operação. Nesse cenário, \cite{COSTA2020105334} propõem o vNDVI, um índice baseado apenas em imagens RGB, reduzindo a dependência de câmeras multiespectrais. Suas conclusões, corroboradas em aplicações reais com diferentes culturas, incluindo vinhedos, evidenciam boa aproximação ao NDVI tradicional. Estudos posteriores, como \cite{Souza}, realizado na região de Petrolina em condições semelhantes às da Fazenda Fittipaldi, reforçam essa aplicabilidade ao demonstrar a viabilidade do vNDVI como alternativa de baixo custo para monitoramento agrícola. Outras abordagens visíveis, como o NDVI Arai \cite{Arai2016}, também têm sido avaliadas, ampliando o conjunto de ferramentas para estimativas de vigor em culturas perenes.
+
+A literatura também aponta aplicações específicas do sensoriamento aéreo para identificar problemas operacionais no campo. Por exemplo, \cite{drones8050187} utilizam imagens RGB e térmicas capturadas por UAVs para detectar vazamentos em sistemas de irrigação de vinhedos, demonstrando como a integração entre visão computacional e dados térmicos pode otimizar o uso de recursos hídricos. Outro estudo relevante é o de \cite{gomes}, que compara o NDVI obtido por meio de drones e satélites ao longo dos estágios fenológicos da videira, concluindo que drones apresentam desempenho superior em termos de resolução temporal e espacial, favorecendo diagnósticos mais precisos de desenvolvimento da cultura.
+
+Paralelamente, a adoção de UAVs para monitoramento agrícola só se torna plenamente funcional quando acompanhada de técnicas de controle adequadas, capazes de garantir o rastreamento preciso de trajetórias. Do ponto de vista teórico, a evolução dessas técnicas remonta aos trabalhos clássicos de análise no domínio da frequência, como \cite{nyquist1932} e \cite{bode1945}, seguidos pelas formulações modernas de realimentação \cite{horowitz1963}. Avanços subsequentes nos métodos de controle ótimo, amplamente discutidos por \cite{ogata,kirk2004}, culminaram na formulação do rastreamento quadrático linear (LQT), que estabelece o controle como problema de otimização sujeito à minimização de custos quadráticos sobre estados e ações, abordagem central para aplicações robustas em sistemas multivariáveis.
+
+Dentro do contexto de UAVs, esforços recentes têm explorado tanto a modelagem quanto a implementação de controladores avançados. Trabalhos como \cite{Brac2023} sistematizam a modelagem e estimação de estados para drones, enquanto \cite{10477977} exploram técnicas robustas, como controle por modos deslizantes, para melhorar o rastreamento de trajetórias sob incertezas. Paralelamente, \cite{resende2024sensor} demonstram o uso de UAVs para estimar variáveis ambientais, como a velocidade do vento, reforçando o papel dos drones como plataformas versáteis de sensoriamento. Além disso, estudos como \cite{Serrantola2022} destacam abordagens experimentais para geração de trajetórias suaves aplicadas à coleta autônoma de imagens, evidenciando a aplicabilidade prática de UAVs em cenários reais de sensoriamento agrícola.
+
+Dessa forma, observa-se que a literatura converge para dois eixos complementares: a utilização de UAVs como ferramenta de sensoriamento de alta precisão em agricultura e o desenvolvimento de estratégias de controle capazes de assegurar sua operação confiável. A integração dessas frentes fornece a base conceitual para metodologias que combinam rastreamento autônomo de trajetórias com processamento de imagens, incluindo índices visíveis como o vNDVI, viabilizando análises detalhadas do estado das culturas em diferentes escalas e condições operacionais.
+
+\newpage
+\section{Objetivo e Metodologia}
+Neste contexto, este trabalho tem como objetivo o desenvolvimento de um sistema autônomo baseado em controle LQT (Linear Quadratic Tracking) para drones, capaz de realizar o monitoramento agrícola por meio da captura periódica de imagens aéreas. 
+
+O projeto é realizado em colaboração com o LabNet, em parceria com a Fazenda Fittipaldi, com o apoio do Laboratório de Controle e Automação, Engenharia de Aplicação e Desenvolvimento (LEAD) no sistema de controle de drones. Os resultados esperados incluem maior eficiência na gestão agrícola e validação de soluções de baixo custo para a agricultura de precisão.
+
+
+O sistema será projetado para percorrer trajetórias predefinidas sobre a Fazenda Fittipaldi, coletando dados que possibilitem a obtenção de índices de vegetação (VI's), como o Índice de Vegetação por Diferença Normalizada (NDVI).
+
+Os dados obtidos, após processados, servirão de ferramenta para, posteriormente, identificar correlações entre a saúde das plantas, a produtividade e possíveis áreas impactadas por pragas ou deficiências nutricionais. Dessa forma, o sistema busca fornecer uma ferramenta de apoio à decisão que contribua para um manejo agrícola mais eficiente, preciso e ágil.
+
+A etapa prática do projeto incluirá o desenvolvimento de um protótipo utilizando um drone operando em um ambiente controlado, no campo de futebol do Grêmio da COPPE. Para esta fase, será utilizada uma câmera RGB, escolhida por sua acessibilidade, em substituição às câmeras multiespectrais necessárias para o cálculo do NDVI. As imagens obtidas serão tratadas para a geração do índice vNDVI, que oferece uma alternativa econômica ao NDVI tradicional, permitindo análises da saúde das plantas com base no espectro visível.
+
+Além disso, o vNDVI também será aplicado à imagens capturadas durante uma visita prévia à Fazenda Fittipaldi. Esse procedimento permitirá validar a aplicabilidade do sistema tanto em condições controladas quanto em cenários reais. Assim, o projeto demonstrará a viabilidade de tecnologias mais acessíveis para a agricultura de precisão, possibilitando a replicação em outros contextos agrícolas.
+
+Para alcançar esses objetivos, o controlador autônomo será projetado e testado no laboratório LEAD, coordenado pelo professor Alessandro Jacoud, utilizando dados experimentais para otimizar o desempenho do drone em trajetórias predefinidas. Paralelamente, o processamento e a análise das imagens capturadas serão conduzidos em colaboração com o laboratório LabNet, coordenado pelo professor Claudio Miceli. A partir desses esforços, espera-se contribuir para o avanço das tecnologias aplicadas à agricultura de precisão, com foco em culturas como a videira.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagens/chap01/matrice600_galleria.jpg}
+    \caption{Drone DJI m600 Pro}
+    \label{fig:entear-label}
+\end{figure}
+
+\section{Estrutura do Documento}
+
+Este trabalho está organizado em quatro capítulos principais, além de um apêndice complementar.
+
+No Capítulo 2, apresenta-se o desenvolvimento da metodologia de rastreamento de trajetória aplicada ao UAV. Inicialmente, são descritos o modelo dinâmico do drone e sua simplificação para fins de projeto de controle. Em seguida, formula-se o problema de rastreamento no contexto de controle ótimo, incluindo o projeto do controlador LQT-I e a geração de trajetórias arbitrárias e baseadas em mapas reais. O capítulo inclui ainda um processo de sintonia ótima via otimização e a avaliação do controle por meio de simulações numéricas em diferentes cenários. Por fim, são apresentados os resultados do experimento de campo associados à etapa de controle, conduzido nas dependências do campus, etapa essencial para validar a operação da malha de controle em ambiente real.
+
+O Capítulo 3 aborda o monitoramento agrícola baseado em índices de vegetação. São introduzidos os fundamentos teóricos de índices espectrais, com atenção especial ao NDVI e suas limitações em contextos reais, seguidos de alternativas visíveis como o vNDVI e o NDVI Arai. Em seguida, descrevem-se os procedimentos de aquisição e pré-processamento de imagens, o cálculo dos índices considerados e a aplicação prática sobre imagens capturadas na fazenda e no experimento de campo. Os resultados incluem mapas vegetativos comparativos e discussões sobre variações espaciais, reforçando a integração entre navegação do UAV e sensoriamento remoto.
+
+No Capítulo 4, apresenta-se a conclusão do trabalho, destacando os principais resultados obtidos e propondo desdobramentos futuros, incluindo novas estratégias de coleta periódica de dados e aprimoramentos na integração entre controle, sensoriamento e análise vegetativa.
+
+%Por fim, são fornecidos Apêndices com material de apoio. O Apêndice A reúne imagens detalhadas dos índices calculados (vNDVI e NDVI Arai), enquanto o Apêndice B apresenta informações adicionais sobre os controladores internos utilizados no UAV.
+Por fim, o Apêndice A reúne imagens detalhadas dos índices calculados (vNDVI e NDVI Arai).
+
